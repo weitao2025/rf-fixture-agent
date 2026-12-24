@@ -1,0 +1,46 @@
+# Python runtime and test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments and local build environments
+.venv/
+.venv-gui/
+venv/
+env/
+
+# PyInstaller and packaging
+build/
+dist/
+build_test/
+dist_test/
+*.spec
+*.manifest
+
+# Generated runtime output
+runs/
+sample/out/
+examples/out/
+*.log
+
+# Legacy local development demos (the public sample lives in sample/)
+examples/
+
+# Local secrets and machine-specific config
+.env
+.env.*
+config/llm.yaml
+config/gui_settings.json
+gui_settings.json
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/

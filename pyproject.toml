@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rf-fixture-agent"
+version = "0.1.0"
+description = "RF test fixture AI revision and isolation risk assessment agent"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PyYAML>=6.0",
+  "Jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+gui = [
+  "PySide6>=6.7",
+]
+build = [
+  "pyinstaller>=6.5",
+]
+
+[project.scripts]
+rf-agent = "rf_fixture_agent.cli:main"
+rf-agent-gui = "rf_fixture_gui.main:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"rf_fixture_agent.report" = ["templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
