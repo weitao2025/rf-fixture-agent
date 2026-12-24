@@ -65,6 +65,10 @@
 | SC-09 | BOM/点位/Gerber 输入缺少一致性校验 | 中 | P2 | 已修复：新增 `validate-inputs`，校验单位、网络、板框和文件清单 |
 | SC-10 | 规则数量、测试基线、验收文档不同步 | 低 | P3 | 已修复：README、rules、architecture、demo、video 文档同步为 11 条规则；新增测试后基线同步为 188 passed |
 | SC-11 | `apply` 逐动作执行链缺少 `adjust_port_layout`，四类动作能力不一致 | 高 | P1 | 已修复：执行白名单、PAD/COMPONENT 专项回读、联动走线端点和 COMPONENT 差分白名单已补齐 |
+| SC-12 | 输出校验字段 `same_as_work_copy` 与两个相同哈希互相矛盾 | 中 | P2 | 已修复：拆为 `content_matches_work_copy` 与 `published_to_output_dir`，语义不再重叠 |
+| SC-13 | `lceda-pro open` 把源 `.eprj3` 的 CRLF 改写成 LF，只读命令也会改动用户工程 | 严重 | P0 | 已修复：`LoadOptions.isolate_source=True` 默认复制到临时目录再打开，元数据记录 `source_unchanged` |
+| SC-14 | 隔离生效后报告仍引用已删除的临时路径与副本哈希 | 高 | P1 | 已修复：`remap_snapshot_source()` 回映真实工程，另存 `copy_project_hash` / `copy_project_root` |
+| SC-15 | 中文 Windows 管道下 CLI 的 JSON 按 cp936 写出，UTF-8 读取方看到乱码 | 高 | P1 | 已修复：`configure_standard_streams()` 在 `main()` 最前重配 stdout/stderr 为 UTF-8，并有真实管道回归测试 |
 
 已修复：
 

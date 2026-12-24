@@ -1,6 +1,6 @@
 # 分步开发计划与 Commit 描述
 
-本项目按“先核心、后外壳、再打包与文档”的顺序开发。公开仓库为 `https://github.com/weitao2025/rf-fixture-agent`（`main` 分支）。下表 1–11 条与 `main` 已有提交逐一对应，可用 `git log --oneline --reverse` 核对；12–16 条在 `e1390dc` 中合并为一次提交交付，17 条为随后的脚本修复提交。所有提交都需真实产生，不要伪造日期、作者或历史。
+本项目按“先核心、后外壳、再打包与文档”的顺序开发。公开仓库为 `https://github.com/weitao2025/rf-fixture-agent`（`main` 分支）。下表 1–11 条与 `main` 已有提交逐一对应，可用 `git log --oneline --reverse` 核对；12–16 条在 `e1390dc` 中合并为一次提交交付，17 条为随后的脚本修复提交，18–21 条为迭代后实测暴露缺陷的修复提交。所有提交都需真实产生，不要伪造日期、作者或历史。
 
 ## 1. 提交原则
 
@@ -30,6 +30,10 @@
 | 15 | `feat(report): export risk assessment as UTF-8 BOM CSV`（已并入 `e1390dc`） | `report/csv_export.py`、`cli.py`、`src/rf_fixture_gui/main.py` | `risk --csv` 后 `Format-Hex` 首字节为 `EF BB BF` |
 | 16 | `feat(intent): add bounded LLM slot disambiguation with deterministic fallback`（已并入 `e1390dc`） | `intent/llm_resolver.py`、`orchestrator.py`、`cli.py` | `pytest -q tests/test_llm_resolver.py tests/test_intent_llm_flow.py` |
 | 17 | `fix(scripts): align risk_demo assertion with 11 registered rules`（`1ce6873`） | `scripts/risk_demo.ps1` | `powershell -ExecutionPolicy Bypass -File scripts\risk_demo.ps1` |
+| 18 | `fix(execution): split output-copy content match from publish target`（`a1118b0`） | `execution/`、`utils/files.py`、输出校验测试 | `pytest -q` |
+| 19 | `fix(loader): open throwaway copy so read-only commands never rewrite the source project`（`64903bb`） | `loader/`、`eda/`、`tests/test_loader.py` | `pytest -q tests\test_loader.py` |
+| 20 | `fix(report): keep analyzed snapshot metadata on the user project`（`ba7b9a8`） | `eda/extractor.py`、`cli.py`、`report/` | `pytest -q` |
+| 21 | `fix(cli): force UTF-8 on stdout so piped JSON stops mojibake`（`587ecf4`） | `utils/textio.py`、`cli.py`、`tests/test_textio.py` | `pytest -q tests\test_textio.py` |
 
 ## 3. 提交前检查
 
@@ -50,6 +54,6 @@ python -X utf8 -m pytest -q tests\test_loader.py::test_real_cli_loads_demo_proje
 
 仓库 `https://github.com/weitao2025/rf-fixture-agent` 已初始化，**不要重复执行本段命令**。首个提交的真实信息为 `chore: initialize repository with MIT license and dependencies`，可用 `git log --oneline --reverse | Select-Object -First 1` 核对。
 
-表中条目与提交并非一一对应：1–11 条各对应一次提交，12–16 条合并为 `e1390dc` 一次提交，17 条为 `1ce6873`，之后还有文档同步提交。以 `git rev-list --count HEAD` 的实际数量为准。
+表中条目与提交并非一一对应：1–11 条各对应一次提交，12–16 条合并为 `e1390dc` 一次提交，17 条为 `1ce6873`；18 条 `a1118b0`、19 条 `64903bb`、20 条 `ba7b9a8`、21 条 `587ecf4` 为迭代后实测暴露缺陷的修复提交，期间另有 `52af4ed`、`d940f29` 两次文档同步。以 `git rev-list --count HEAD` 的实际数量为准。
 
 后续按上表逐项提交，保证每条提交都能在本地重放并通过对应验证命令。
