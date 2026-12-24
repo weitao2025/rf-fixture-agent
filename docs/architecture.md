@@ -274,7 +274,7 @@ EDA 会把同层铺铜优先级规范化为连续顺序。`pcb_PrimitivePour.cre
 
 ## 9. 测试矩阵
 
-- `pytest -q`：182 项单元测试通过、2 项真实 CLI 集成测试默认跳过；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、CLI 编码、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析和执行模块。
+- `pytest -q`：184 项单元测试通过、2 项真实 CLI 集成测试默认跳过；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、CLI 编码、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析（含源工程只读隔离）和执行模块。
 - `python -m rf_fixture_agent doctor`：CLI 桥接可用性。
 - `python -m rf_fixture_agent analyze --project ...`：真实基线读取和报告生成。
 - `python -m rf_fixture_agent demo --keep`：GSM 谐波工装板四步连续改版。

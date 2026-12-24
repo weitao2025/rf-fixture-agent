@@ -22,6 +22,7 @@ class LoadOptions:
     validate_format: bool = True
     include_drc: bool = False
     max_validation_problems: int = 100
+    isolate_source: bool = True
     metadata: dict[str, Any] = field(default_factory=dict)
 
 

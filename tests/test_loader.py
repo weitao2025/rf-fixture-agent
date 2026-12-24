@@ -281,6 +281,35 @@ def test_loader_can_skip_format_validation(tmp_path: Path, snapshot: DesignSnaps
     assert payload["meta"]["format_validation"]["status"] == "skipped"
 
 
+def test_loader_opens_throwaway_copy_and_keeps_source_bytes(tmp_path: Path, snapshot: DesignSnapshot):
+    """``lceda-pro open`` rewrites the .eprj3 entry, so reads must use a copy."""
+
+    entry = _write_project(tmp_path)
+    original_bytes = entry.read_bytes()
+    loader, _, extractor = _loader_with_fakes(tmp_path, snapshot)
+
+    payload = loader.load(entry, LoadOptions(validate_format=False)).to_dict()
+
+    assert payload["meta"]["source_opened_via_copy"] is True
+    assert payload["meta"]["source_unchanged"] is True
+    assert payload["meta"]["project_file"] == str(entry)
+    assert extractor.calls[0][0] != str(entry)
+    assert entry.read_bytes() == original_bytes
+
+
+def test_loader_can_disable_source_isolation(tmp_path: Path, snapshot: DesignSnapshot):
+    entry = _write_project(tmp_path)
+    loader, _, extractor = _loader_with_fakes(tmp_path, snapshot)
+
+    payload = loader.load(
+        entry,
+        LoadOptions(validate_format=False, isolate_source=False),
+    ).to_dict()
+
+    assert payload["meta"]["source_opened_via_copy"] is False
+    assert extractor.calls[0][0] == str(entry)
+
+
 def test_loader_maps_no_pcb_error_to_project_invalid(tmp_path: Path):
     entry = _write_project(tmp_path)
     loader = ProjectLoader(

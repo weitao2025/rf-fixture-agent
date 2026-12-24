@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -30,6 +31,7 @@ from rf_fixture_agent.errors import RfAgentError  # noqa: E402
 from rf_fixture_agent.intent import NaturalLanguageParser  # noqa: E402
 from rf_fixture_agent.loader import ProjectLoader  # noqa: E402
 from rf_fixture_agent.orchestrator import RfFixtureAgent  # noqa: E402
+from rf_fixture_agent.utils.files import copy_project  # noqa: E402
 
 
 DEFAULT_INSTRUCTION = (
@@ -62,8 +64,12 @@ def main(argv: list[str] | None = None) -> int:
         entry = ProjectLoader.resolve_entry(args.project)
         ProjectLoader.inspect_entry(entry)
         agent = RfFixtureAgent(config)
-        with LcedaSession(agent.cli, entry) as session:
-            snapshot = agent.extractor.extract(session, entry, include_drc=False)
+        # 只解析指令，不应改写用户工程：lceda-pro 打开时会把 .eprj3 的
+        # CRLF 归一化为 LF，因此这里打开一次性副本。
+        with tempfile.TemporaryDirectory(prefix="rf-intent-example-") as tmp:
+            work_entry = copy_project(entry, tmp)
+            with LcedaSession(agent.cli, work_entry) as session:
+                snapshot = agent.extractor.extract(session, work_entry, include_drc=False)
         project_file = str(entry)
 
     result = NaturalLanguageParser().parse(

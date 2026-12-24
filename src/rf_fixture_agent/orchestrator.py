@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import traceback
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -28,7 +29,7 @@ from .safety.project_guard import (
     verify_work_copy_changed,
 )
 from .safety.verification import compare_drc, reopen_and_extract, verify_diff
-from .utils.files import hash_tree, new_run_id, resolve_project_file, write_json
+from .utils.files import copy_project, hash_tree, new_run_id, resolve_project_file, write_json
 
 
 @dataclass
@@ -93,8 +94,14 @@ class RfFixtureAgent:
         write_json(run_dir / "00_input" / "source_hash.json", source_hash)
         format_validation = validate_project_sources(entry, self.cli)
         write_json(run_dir / "00_input" / "format_validation.json", format_validation)
-        with LcedaSession(self.cli, entry) as session:
-            snapshot = self.extractor.extract(session, entry, include_drc=True)
+        # ``lceda-pro open`` rewrites the .eprj3 entry on disk (CRLF -> LF), so
+        # a read-only analysis opens a throwaway copy and leaves the user's
+        # project byte-for-byte unchanged.
+        with tempfile.TemporaryDirectory(prefix="rf-analyze-") as tmp:
+            work_entry = copy_project(entry, tmp)
+            with LcedaSession(self.cli, work_entry) as session:
+                snapshot = self.extractor.extract(session, work_entry, include_drc=True)
+        source_after = hash_tree(entry.parent)
         write_json(run_dir / "01_before" / "design_snapshot.json", snapshot.to_dict())
         evaluation = self.risk_assessor.evaluate_rules(snapshot)
         write_json(run_dir / "01_before" / "baseline_risks.json", evaluation)
@@ -108,6 +115,8 @@ class RfFixtureAgent:
             "generated_at": generated_at,
             "project_file": str(entry),
             "source_hash": source_hash["sha256"],
+            "source_hash_after": source_after["sha256"],
+            "source_unchanged": source_after["sha256"] == source_hash["sha256"],
             "rule_version": self._rule_version(),
             "rule_errors": evaluation.get("rule_errors", []),
             "snapshot_counts": snapshot.counts(),

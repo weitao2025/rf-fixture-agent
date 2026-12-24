@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
 from ..eda.cli import LcedaCli
 from ..eda.extractor import SnapshotExtractor
 from ..eda.session import LcedaSession
+from ..domain.models import DesignSnapshot
 from ..errors import (
     CliCommandError,
     CliUnavailableError,
@@ -19,6 +21,7 @@ from ..errors import (
     RfAgentError,
 )
 from ..safety.project_guard import validate_project_sources
+from ..utils.files import copy_project, hash_tree
 from .models import LoadOptions, LoadedProject
 from .normalizer import normalize_snapshot
 
@@ -84,13 +87,9 @@ class ProjectLoader:
         if options.validate_format:
             format_validation = self._validate_sources(entry, options)
 
+        source_hash = hash_tree(entry.parent)
         try:
-            with self.session_factory(self.cli, entry) as session:
-                snapshot = self.extractor.extract(
-                    session,
-                    entry,
-                    include_drc=options.include_drc,
-                )
+            snapshot = self._open_snapshot(entry, options)
         except CliUnavailableError:
             raise
         except ProjectOpenError as exc:
@@ -132,6 +131,10 @@ class ProjectLoader:
             extra_meta={
                 "project_name": _project_name_from_entry(entry, entry_data),
                 "project_root": str(entry.parent),
+                "project_file": str(entry),
+                "project_hash": source_hash["sha256"],
+                "source_opened_via_copy": options.isolate_source,
+                "source_unchanged": hash_tree(entry.parent)["sha256"] == source_hash["sha256"],
                 "entry_validation": {
                     "format": entry_data.get("format"),
                     "pcb_count": entry_data.get("pcb_count"),
@@ -146,11 +149,33 @@ class ProjectLoader:
                     "validate_format": options.validate_format,
                     "include_drc": options.include_drc,
                     "max_validation_problems": options.max_validation_problems,
+                    "isolate_source": options.isolate_source,
                 },
                 **(options.metadata or {}),
             },
         )
         return LoadedProject(data=payload)
+
+    def _open_snapshot(self, entry: Path, options: LoadOptions) -> DesignSnapshot:
+        """Open the project in the CLI and extract one snapshot.
+
+        ``lceda-pro open`` normalises the ``.eprj3`` entry on disk (CRLF to LF),
+        so opening the user's real project would silently rewrite it.  The
+        default path therefore opens a throwaway copy and leaves the source
+        byte-identical.
+        """
+
+        if not options.isolate_source:
+            with self.session_factory(self.cli, entry) as session:
+                return self.extractor.extract(session, entry, include_drc=options.include_drc)
+        with tempfile.TemporaryDirectory(prefix="rf-loader-") as tmp:
+            work_entry = copy_project(entry, tmp)
+            with self.session_factory(self.cli, work_entry) as session:
+                return self.extractor.extract(
+                    session,
+                    work_entry,
+                    include_drc=options.include_drc,
+                )
 
     @staticmethod
     def resolve_entry(project: str | Path) -> Path:

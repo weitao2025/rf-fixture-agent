@@ -38,6 +38,19 @@
 所有 `lceda-pro` 调用都通过 `src/rf_fixture_agent/eda/cli.py` 封装，包含显式
 `--timeout`、JSON envelope 解析和异常映射。
 
+### 2.1 源工程只读隔离
+
+实测 `lceda-pro open` 会把 `.eprj3` 入口文件按 LF 归一化重写（CRLF -> LF），
+直接打开用户工程会留下字节级改动。因此 `load()` 默认 `isolate_source=True`：
+先把整个工程目录复制到临时目录，再打开副本提取快照，结束后临时目录自动删除。
+
+- `meta.source_opened_via_copy`：本次是否通过副本打开（默认 `true`）；
+- `meta.source_unchanged`：加载前后源工程树哈希是否一致（默认 `true`）；
+- `meta.project_hash`：加载前源工程树哈希；
+- 只有显式 `LoadOptions(isolate_source=False)` 才直接打开用户工程。
+
+`analyze` 命令、`risk --csv` 以及示例脚本同样走副本路径，保证只读操作不改写源工程。
+
 ## 3. 官方 API 对应关系
 
 | 输出字段 | 嘉立创 EDA Pro Editor API | 说明 |
