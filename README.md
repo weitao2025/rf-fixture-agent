@@ -155,7 +155,8 @@ GUI 操作：
 
 ## 5. CLI 使用
 
-> CLI 启动时会把 stdout/stderr 重配为 UTF-8。中文 Windows 下 `python ... > out.json` 或 PowerShell 管道拿到的 JSON 可直接按 UTF-8 解析，不会因 cp936 变成乱码。
+> CLI 启动时会把 stdout/stderr 重配为 UTF-8，因此管道（`|`、`$(...)`、Python `subprocess`）和 `cmd /c "... > out.json"` 拿到的都是 UTF-8 字节，不会因 cp936 变成乱码。
+> 但 PowerShell 5.1 自己的 `>` / `Out-File` 默认再转成 UTF-16LE，这是 PowerShell 的转码行为而不是 CLI 输出问题。需要 UTF-8 文件请用 `| Out-File -Encoding utf8`（带 BOM）或 `| Set-Content -Encoding utf8`；PowerShell 7+ 的 `>` 默认即 UTF-8。
 
 ### 5.1 工程解析
 
@@ -270,7 +271,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`188 passed, 2 skipped`；真实 CLI 集成测试 `2 passed`（本机实测 80–86 秒，随 `lceda-pro` 启动耗时波动）。
+当前本机验证结果：`189 passed, 2 skipped`；真实 CLI 集成测试 `2 passed`（本机实测 80–86 秒，随 `lceda-pro` 启动耗时波动）。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 

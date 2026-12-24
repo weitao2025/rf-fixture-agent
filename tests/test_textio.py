@@ -81,3 +81,25 @@ def test_cli_help_is_utf8_when_stdout_is_piped(project_root):
 
     text = completed.stdout.decode("utf-8")
     assert "射频" in text
+
+
+def test_cli_help_redirected_to_file_is_utf8(project_root, tmp_path):
+    # Shell redirection attaches a real file descriptor instead of a pipe; the
+    # reconfigure call must make that handle emit UTF-8 as well, not GBK.
+    environment = os.environ.copy()
+    environment.pop("PYTHONIOENCODING", None)
+    environment["PYTHONUTF8"] = "0"
+    target = tmp_path / "help.txt"
+
+    with target.open("wb") as handle:
+        subprocess.run(
+            [sys.executable, str(project_root / "run_cli.py"), "--help"],
+            cwd=str(project_root),
+            stdout=handle,
+            stderr=subprocess.STDOUT,
+            env=environment,
+            check=True,
+        )
+
+    text = target.read_bytes().decode("utf-8")
+    assert "射频" in text
