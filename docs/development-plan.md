@@ -1,6 +1,6 @@
 # 分步开发计划与 Commit 描述
 
-本项目按“先核心、后外壳、再打包与文档”的顺序开发。公开仓库为 `https://github.com/weitao2025/rf-fixture-agent`（`main` 分支）。下表 1–11 条与 `main` 已有提交逐一对应，可用 `git log --oneline --reverse` 核对；12–16 条是本轮工作区尚未提交的迭代拆分建议。所有提交都需真实产生，不要伪造日期、作者或历史。
+本项目按“先核心、后外壳、再打包与文档”的顺序开发。公开仓库为 `https://github.com/weitao2025/rf-fixture-agent`（`main` 分支）。下表 1–11 条与 `main` 已有提交逐一对应，可用 `git log --oneline --reverse` 核对；12–16 条在 `e1390dc` 中合并为一次提交交付，17 条为随后的脚本修复提交。所有提交都需真实产生，不要伪造日期、作者或历史。
 
 ## 1. 提交原则
 
@@ -24,11 +24,12 @@
 | 9 | `test(core): add unit tests and virtual A/B/C fixture cases` | `tests/`、`docs/self-check.md`、`docs/test-summary.md` | `pytest -q` |
 | 10 | `build(packaging): add PyInstaller build script for GUI and CLI bundles` | `build.bat`、`requirements.txt`、PyInstaller 数据文件 | `build.bat` 生成 GUI 与 CLI 两个 exe |
 | 11 | `docs: add reproduction guide, video script and limitation notes` | `docs/test-reproduce.md`、`docs/video-demo.md`、`docs/gui.md` | 按文档从空环境复现 |
-| 12 | `refactor(intent): expose split_clauses as public helper`（待提交） | `src/rf_fixture_agent/intent/nl_parser.py` | `pytest -q tests/test_intent_llm_flow.py` |
-| 13 | `feat(rules): add impedance discontinuity screening for RF traces and via returns`（待提交） | `rules/impedance_discontinuity.py`、`rules/engine.py`、`assess/cost.py`、`config/rules.yaml`、`docs/rules.md` | `pytest -q tests/test_rules.py` |
-| 14 | `fix(logging): decode lceda-pro console output with detected encoding`（待提交） | `utils/textio.py`、`eda/cli.py`、`src/rf_fixture_gui/cli_bridge.py` | `pytest -q tests/test_textio.py tests/test_gui_cli_bridge.py` |
-| 15 | `feat(report): export risk assessment as UTF-8 BOM CSV`（待提交） | `report/csv_export.py`、`cli.py`、`src/rf_fixture_gui/main.py` | `risk --csv` 后 `Format-Hex` 首字节为 `EF BB BF` |
-| 16 | `feat(intent): add bounded LLM slot disambiguation with deterministic fallback`（待提交） | `intent/llm_resolver.py`、`orchestrator.py`、`cli.py` | `pytest -q tests/test_llm_resolver.py tests/test_intent_llm_flow.py` |
+| 12 | `refactor(intent): expose split_clauses as public helper`（已并入 `e1390dc`） | `src/rf_fixture_agent/intent/nl_parser.py` | `pytest -q tests/test_intent_llm_flow.py` |
+| 13 | `feat(rules): add impedance discontinuity screening for RF traces and via returns`（已并入 `e1390dc`） | `rules/impedance_discontinuity.py`、`rules/engine.py`、`assess/cost.py`、`config/rules.yaml`、`docs/rules.md` | `pytest -q tests/test_rules.py` |
+| 14 | `fix(logging): decode lceda-pro console output with detected encoding`（已并入 `e1390dc`） | `utils/textio.py`、`eda/cli.py`、`src/rf_fixture_gui/cli_bridge.py` | `pytest -q tests/test_textio.py tests/test_gui_cli_bridge.py` |
+| 15 | `feat(report): export risk assessment as UTF-8 BOM CSV`（已并入 `e1390dc`） | `report/csv_export.py`、`cli.py`、`src/rf_fixture_gui/main.py` | `risk --csv` 后 `Format-Hex` 首字节为 `EF BB BF` |
+| 16 | `feat(intent): add bounded LLM slot disambiguation with deterministic fallback`（已并入 `e1390dc`） | `intent/llm_resolver.py`、`orchestrator.py`、`cli.py` | `pytest -q tests/test_llm_resolver.py tests/test_intent_llm_flow.py` |
+| 17 | `fix(scripts): align risk_demo assertion with 11 registered rules`（`1ce6873`） | `scripts/risk_demo.ps1` | `powershell -ExecutionPolicy Bypass -File scripts\risk_demo.ps1` |
 
 ## 3. 提交前检查
 
@@ -47,6 +48,6 @@ python -X utf8 -m pytest -q tests\test_loader.py::test_real_cli_loads_demo_proje
 
 ## 4. 远程仓库初始化（已完成，仅作历史记录）
 
-仓库 `https://github.com/weitao2025/rf-fixture-agent` 已初始化并包含上表 1–11 条提交，**不要重复执行本段命令**。首个提交的真实信息为 `chore: initialize repository with MIT license and dependencies`，可用 `git log --oneline --reverse | Select-Object -First 1` 核对。
+仓库 `https://github.com/weitao2025/rf-fixture-agent` 已初始化并包含上表 1–17 条提交，**不要重复执行本段命令**。首个提交的真实信息为 `chore: initialize repository with MIT license and dependencies`，可用 `git log --oneline --reverse | Select-Object -First 1` 核对。
 
 后续按上表逐项提交，保证每条提交都能在本地重放并通过对应验证命令。
