@@ -419,6 +419,12 @@ def test_executor_runs_actions_with_per_action_readback(tmp_path, config, snapsh
         assert Path(result.run_dir, "03_after", f"action_{index}_verification.json").is_file()
         assert Path(result.run_dir, "03_after", f"action_{index}_format_validation.json").is_file()
     assert len(validation_calls) >= 6
+    output_validation = json.loads(
+        Path(result.run_dir, "03_after", "output_validation.json").read_text(encoding="utf-8")
+    )
+    assert output_validation["content_matches_work_copy"] is True
+    assert output_validation["published_to_output_dir"] is True
+    assert output_validation["work_hash"] == output_validation["output_hash"]
 
 
 def test_executor_rejects_readback_mismatch_without_publishing(tmp_path, config, snapshot, monkeypatch):

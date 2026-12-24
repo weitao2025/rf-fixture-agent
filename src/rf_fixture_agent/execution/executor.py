@@ -482,7 +482,8 @@ class RevisionExecutor:
         if output_project == workspace.work_entry:
             return {
                 "status": "pass",
-                "same_as_work_copy": True,
+                "content_matches_work_copy": True,
+                "published_to_output_dir": False,
                 "output_project": str(output_project),
                 "work_hash": work_hash,
             }
@@ -505,7 +506,8 @@ class RevisionExecutor:
             raise
         return {
             "status": "pass",
-            "same_as_work_copy": False,
+            "content_matches_work_copy": True,
+            "published_to_output_dir": True,
             "output_project": str(output_project),
             "work_hash": work_hash,
             "output_hash": output_hash,
