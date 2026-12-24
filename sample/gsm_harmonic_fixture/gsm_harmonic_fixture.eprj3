@@ -1,0 +1,53 @@
+{
+  "name": "gsm_harmonic_fixture",
+  "owner_uuid": "0000000000000000",
+  "creator_uuid": "0000000000000000",
+  "created_at": "2026-12-22 17:59:51",
+  "updated_at": "2026-12-22 17:59:51",
+  "modifier_uuid": "0000000000000000",
+  "content": "",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "",
+  "branch_uuid": "",
+  "pcb_count": 1,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "b1b2c3d4e5f60789": {
+        "uuid": "b1b2c3d4e5f60789",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {},
+    "sheets": {},
+    "pcbs": {
+      "a1b2c3d4e5f60789": {
+        "uuid": "a1b2c3d4e5f60789",
+        "title": "PCB1",
+        "board": "b1b2c3d4e5f60789",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1797930909347",
+        "updateTime": 1797930909347
+      }
+    },
+    "panels": {},
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0000000000000000"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "",
+    "settings": {}
+  }
+}

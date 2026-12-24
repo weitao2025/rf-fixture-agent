@@ -1,0 +1,31 @@
+eda:
+  executable: lceda-pro
+  headless: true
+  open_timeout_ms: 120000
+  invoke_timeout_ms: 120000
+  close_destroy: true
+
+paths:
+  work_root: runs
+  examples_root: sample
+
+safety:
+  max_move_mm: 10.0
+  max_rotation_deg: 90
+  min_trace_width_mil: 4.0
+  max_trace_width_mil: 200.0
+  min_test_pad_diameter_mm: 0.5
+  max_test_pad_diameter_mm: 3.0
+  copper_clearance_mm: 0.5
+  board_edge_margin_mm: 1.0
+  allow_single_stub: true
+  require_original_unchanged: true
+  compare_drc: true
+
+report:
+  title: "射频测试工装板 AI 改版与隔离风险评估报告"
+  language: "zh-CN"
+  embed_svg: true
+
+llm:
+  enabled: false
