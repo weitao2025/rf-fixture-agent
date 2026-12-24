@@ -33,7 +33,7 @@ import sys
 
 payload = json.load(open("runs/risk_demo.json", encoding="utf-8"))
 required = ("coordinates", "severity", "reason", "recommendation")
-assert payload["summary"]["rule_count"] == 8
+assert payload["summary"]["rule_count"] == 11
 assert payload["summary"]["core_rules_executed"] is True
 assert payload["risk_list"], "risk_list is empty"
 for item in payload["risk_list"]:
