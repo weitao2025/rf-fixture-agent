@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from ..domain.models import DesignSnapshot
+from ..errors import ProjectOpenError
+from ..utils.files import hash_tree, project_root_of, resolve_project_file
+from .cli import LcedaCli
+from .session import LcedaSession
+
+
+class SnapshotExtractor:
+    """Extract a real ``DesignSnapshot`` through the lceda-pro JS bridge."""
+
+    def __init__(self, cli: LcedaCli, js_dir: str | Path):
+        self.cli = cli
+        self.js_dir = Path(js_dir)
+        self.script = self.js_dir / "extract_snapshot.js"
+        if not self.script.exists():
+            raise ProjectOpenError(f"缺少快照提取脚本: {self.script}")
+
+    def extract(
+        self,
+        session: LcedaSession,
+        project_file: str | Path,
+        *,
+        include_drc: bool = True,
+    ) -> DesignSnapshot:
+        entry = resolve_project_file(project_file)
+        response = session.invoke(
+            code_file=self.script,
+            args={"includeDrc": bool(include_drc)},
+            timeout_s=max(self.cli.invoke_timeout_ms / 1000.0, 180.0),
+        )
+        value = response.get("value")
+        if not isinstance(value, dict):
+            raise ProjectOpenError(
+                "CLI 快照脚本未返回对象",
+                details={"response": response},
+            )
+        if value.get("error"):
+            raise ProjectOpenError(
+                f"CLI 快照提取失败: {value['error']}",
+                details={"response": value},
+            )
+
+        snapshot = DesignSnapshot.from_dict(value)
+        root = project_root_of(entry)
+        tree_hash = hash_tree(root)
+        doctor = self.cli.doctor_info()
+        meta = dict(snapshot.extraction_meta or {})
+        meta.update(
+            {
+                "cli_version": doctor.get("bridgeVersion") or doctor.get("version"),
+                "cli_endpoint": doctor.get("endpoint"),
+                "cli_connected": doctor.get("connected"),
+                "project_file": str(entry),
+                "project_root": str(root),
+                "project_hash": tree_hash["sha256"],
+                "project_file_count": tree_hash["file_count"],
+                "extracted_at": datetime.now(timezone.utc).isoformat(),
+                "session_id": session.session_id,
+                "entity_counts": snapshot.counts(),
+            }
+        )
+        snapshot.extraction_meta = meta
+        return snapshot
+
+
+def extract_snapshot(
+    cli: LcedaCli,
+    session: LcedaSession,
+    project_file: str | Path,
+    js_dir: str | Path,
+    *,
+    include_drc: bool = True,
+) -> DesignSnapshot:
+    return SnapshotExtractor(cli, js_dir).extract(
+        session, project_file, include_drc=include_drc
+    )
