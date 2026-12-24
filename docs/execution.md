@@ -154,15 +154,15 @@ $env:PYTHONPATH = "src"
 
 # 1) 自然语言 -> 结构化计划（真实工程校验，只读）
 python -m rf_fixture_agent --root . intent `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --instruction "在主集端口右侧 4 mm 增加直径 2 mm 的耦合测试点，放到顶层；在 GSM_TX 和 VBAT 平行段之间增加宽度 3 mm 的 GND 隔离地铜皮，放到顶层，优先级 5；把 GSM_TX 顶层走线从 12 mil 加宽到 0.7 mm" `
   --output runs\plan_demo.json
 
 # 2) 执行结构化计划（逐动作保存 + 回读）
 python -m rf_fixture_agent --root . apply `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --plan runs\plan_demo.json `
-  --output-dir examples\out
+  --output-dir sample\out
 
 # 别名
 python -m rf_fixture_agent --root . execute --project ... --plan ...
@@ -187,9 +187,9 @@ if not parsed.ok:
     raise RuntimeError(parsed.questions)
 
 result = RevisionExecutor(config).execute(
-    "examples/gsm_harmonic_fixture/gsm_harmonic_fixture.eprj3",
+    "sample/gsm_harmonic_fixture/gsm_harmonic_fixture.eprj3",
     parsed,
-    options=ExecutionOptions(output_dir="examples/out"),
+    options=ExecutionOptions(output_dir="sample/out"),
 )
 print(result.to_dict())
 ```

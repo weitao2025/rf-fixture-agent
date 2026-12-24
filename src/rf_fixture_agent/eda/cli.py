@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import CliCommandError, CliUnavailableError
+from ..utils.textio import decode_cli_bytes
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -97,9 +98,7 @@ class LcedaCli:
             completed = subprocess.run(
                 command,
                 capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                text=False,
                 timeout=timeout_s or (self.invoke_timeout_ms / 1000.0),
                 check=False,
             )
@@ -108,8 +107,8 @@ class LcedaCli:
                 "CLI 调用超时",
                 details={"command": command, "timeout_s": timeout_s or self.invoke_timeout_ms / 1000.0},
             ) from exc
-        stdout = completed.stdout or ""
-        stderr = completed.stderr or ""
+        stdout, stdout_encoding = decode_cli_bytes(completed.stdout)
+        stderr, stderr_encoding = decode_cli_bytes(completed.stderr)
         parsed = _extract_json(stdout + ("\n" + stderr if stderr.strip() else ""))
         if not parsed.get("ok", False):
             raise CliCommandError(
@@ -119,6 +118,8 @@ class LcedaCli:
                     "exit_code": completed.returncode,
                     "response": parsed,
                     "stderr": stderr[-2000:],
+                    "stdout_encoding": stdout_encoding,
+                    "stderr_encoding": stderr_encoding,
                 },
             )
         return parsed

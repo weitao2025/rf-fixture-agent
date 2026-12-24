@@ -142,6 +142,59 @@ def _action_kind(text: str) -> str | None:
     return None
 
 
+def split_clauses(text: str) -> list[str]:
+    """Split a normalized instruction into single-action clauses.
+
+    Public helper so auxiliary features (for example the optional LLM slot
+    resolver) can count actions without reaching into parser internals.
+    """
+
+    pieces: list[str] = []
+    buffer: list[str] = []
+    depth = 0
+    for index, char in enumerate(text):
+        if char in "(（":
+            depth += 1
+            buffer.append(char)
+        elif char in ")）":
+            depth = max(0, depth - 1)
+            buffer.append(char)
+        elif depth == 0 and (
+            char in ",，;；。\n"
+            or (
+                char == "."
+                and not (
+                    0 < index < len(text) - 1
+                    and text[index - 1].isdigit()
+                    and text[index + 1].isdigit()
+                )
+            )
+        ):
+            piece = "".join(buffer).strip()
+            if piece:
+                pieces.append(piece)
+            buffer = []
+        else:
+            buffer.append(char)
+    tail = "".join(buffer).strip()
+    if tail:
+        pieces.append(tail)
+    clauses: list[str] = []
+    for piece in pieces:
+        cleaned = re.sub(r"^(请|帮我|帮忙|麻烦|另外|并且|然后)\s*", "", piece).strip()
+        if not cleaned:
+            continue
+        if _action_kind(cleaned):
+            clauses.append(cleaned)
+        elif clauses and _looks_like_parameter_continuation(cleaned):
+            clauses[-1] = f"{clauses[-1]}，{cleaned}"
+        elif re.fullmatch(r"(谢谢|感谢|好的|ok)[.!！。]*", cleaned, re.IGNORECASE):
+            continue
+        else:
+            clauses.append(cleaned)
+    return clauses
+
+
 @dataclass
 class _Context:
     instruction: str
@@ -151,6 +204,7 @@ class _Context:
     known_nets: list[str]
     known_components: list[str]
     aliases: dict[str, str]
+    hints: dict[str, Any] | None = None
 
     @property
     def net_roles(self) -> dict[str, str]:
@@ -188,6 +242,7 @@ def _context(
     snapshot: DesignSnapshot | None,
     board_profile: dict[str, Any] | None,
     rules: dict[str, Any] | None,
+    hints: dict[str, Any] | None = None,
 ) -> _Context:
     profile = board_profile or {}
     known_nets = set()
@@ -229,6 +284,7 @@ def _context(
         known_nets=sorted(known_nets),
         known_components=sorted(known_components),
         aliases=aliases,
+        hints=hints or {},
     )
 
 
@@ -298,6 +354,10 @@ def _resolve_net(
         exact = [name for name in exact if not _is_ground_name(name)]
     if len(exact) == 1:
         return exact[0], []
+    hint_net = str((context.hints or {}).get("target_net") or "")
+    if hint_net and hint_net in (exact or context.known_nets):
+        if not (exclude_ground and _is_ground_name(hint_net)):
+            return hint_net, []
     if len(exact) > 1:
         return None, exact
     lowered = text.lower()
@@ -339,6 +399,10 @@ def _extract_ref_or_issue(
     allow_missing: bool = True,
 ) -> tuple[str | None, list[ParseIssue]]:
     refs = _extract_components(text, context)
+    if not refs:
+        hint_ref = str((context.hints or {}).get("target_component") or "").upper()
+        if hint_ref and (not context.known_components or hint_ref in context.known_components):
+            refs = [hint_ref]
     if len(refs) == 1:
         return refs[0], []
     if len(refs) > 1:
@@ -488,6 +552,7 @@ class NaturalLanguageParser:
         snapshot: DesignSnapshot | None = None,
         board_profile: dict[str, Any] | None = None,
         rules: dict[str, Any] | None = None,
+        hints: dict[str, Any] | None = None,
     ) -> ParseResult:
         prompt = self.prompt_guard.check(instruction)
         if not prompt.ok:
@@ -503,8 +568,8 @@ class NaturalLanguageParser:
                     )
                 ],
             )
-        context = _context(instruction, snapshot, board_profile, rules)
-        clauses = self._split_clauses(prompt.normalized_text)
+        context = _context(instruction, snapshot, board_profile, rules, hints)
+        clauses = split_clauses(prompt.normalized_text)
         if len(clauses) > self.prompt_guard.max_actions:
             return ParseResult(
                 status="rejected",
@@ -559,53 +624,6 @@ class NaturalLanguageParser:
             questions=questions,
             warnings=warnings,
         )
-
-    @staticmethod
-    def _split_clauses(text: str) -> list[str]:
-        pieces: list[str] = []
-        buffer: list[str] = []
-        depth = 0
-        for index, char in enumerate(text):
-            if char in "(（":
-                depth += 1
-                buffer.append(char)
-            elif char in ")）":
-                depth = max(0, depth - 1)
-                buffer.append(char)
-            elif depth == 0 and (
-                char in ",，;；。\n"
-                or (
-                    char == "."
-                    and not (
-                        0 < index < len(text) - 1
-                        and text[index - 1].isdigit()
-                        and text[index + 1].isdigit()
-                    )
-                )
-            ):
-                piece = "".join(buffer).strip()
-                if piece:
-                    pieces.append(piece)
-                buffer = []
-            else:
-                buffer.append(char)
-        tail = "".join(buffer).strip()
-        if tail:
-            pieces.append(tail)
-        clauses: list[str] = []
-        for piece in pieces:
-            cleaned = re.sub(r"^(请|帮我|帮忙|麻烦|另外|并且|然后)\s*", "", piece).strip()
-            if not cleaned:
-                continue
-            if _action_kind(cleaned):
-                clauses.append(cleaned)
-            elif clauses and _looks_like_parameter_continuation(cleaned):
-                clauses[-1] = f"{clauses[-1]}，{cleaned}"
-            elif re.fullmatch(r"(谢谢|感谢|好的|ok)[.!！。]*", cleaned, re.IGNORECASE):
-                continue
-            else:
-                clauses.append(cleaned)
-        return clauses
 
     def _parse_action(
         self,

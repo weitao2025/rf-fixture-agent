@@ -63,7 +63,7 @@
 | SC-07 | 悬空测试点被当作零支线，探针风险漏检 | 高 | P1 | 已修复：按最大支线风险处理并输出 `connected=false` |
 | SC-08 | 同网络端口被误判为共用回流/端口隔离风险 | 中 | P2 | 已修复：同网端口跳过隔离规则 |
 | SC-09 | BOM/点位/Gerber 输入缺少一致性校验 | 中 | P2 | 已修复：新增 `validate-inputs`，校验单位、网络、板框和文件清单 |
-| SC-10 | 规则数量、测试基线、验收文档不同步 | 低 | P3 | 已修复：README、rules、architecture、demo、video 文档同步为 10 条规则 |
+| SC-10 | 规则数量、测试基线、验收文档不同步 | 低 | P3 | 已修复：README、rules、architecture、demo、video 文档同步为 11 条规则；新增测试后基线同步为 182 passed |
 | SC-11 | `apply` 逐动作执行链缺少 `adjust_port_layout`，四类动作能力不一致 | 高 | P1 | 已修复：执行白名单、PAD/COMPONENT 专项回读、联动走线端点和 COMPONENT 差分白名单已补齐 |
 
 已修复：
@@ -115,7 +115,7 @@ python -X utf8 -m pytest -q tests\test_self_check_cases.py
 
 # 全量单元测试
 python -X utf8 -m pytest -q
-# 147 passed, 2 skipped
+# 182 passed, 2 skipped
 
 # 真实 CLI 集成（本机 lceda-pro 4.1.128）
 $env:RF_FIXTURE_AGENT_RUN_CLI_TESTS = "1"

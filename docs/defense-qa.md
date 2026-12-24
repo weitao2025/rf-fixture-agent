@@ -2,12 +2,12 @@
 
 ## 1. 30 秒项目介绍
 
-> 这是一个面向 GSM、谐波、CMW500 射频测试工装板的外部独立 AI Agent。它通过嘉立创 EDA CLI 读写真实 `.eprj3`，把自然语言改版指令翻译成四类受控动作，修改后重新打开工程提取快照，再用 10 条固定规则做射频专项风险评估，输出带风险坐标、等级、原因、修改代价、规则冲突和变更记录的 HTML 报告。LLM 只做辅助推理，固定规则始终是主评估，所有结论都明确标注依据和不确定性。
+> 这是一个面向 GSM、谐波、CMW500 射频测试工装板的外部独立 AI Agent。它通过嘉立创 EDA CLI 读写真实 `.eprj3`，把自然语言改版指令翻译成四类受控动作，修改后重新打开工程提取快照，再用 11 条固定规则做射频专项风险评估，输出带风险坐标、等级、原因、修改代价、规则冲突和变更记录的 HTML 报告。LLM 只做辅助推理，固定规则始终是主评估，所有结论都明确标注依据和不确定性。
 
 ## 2. 五个核心卖点
 
 1. **真实工程闭环**：真实 `.eprj3` → CLI 读取 → 修改 → 保存 → 重开回读 → 快照差分 → 报告，不是静态演示。
-2. **固定规则可复现**：10 条规则覆盖 50Ω、谐波、回流、隔离、探针、DFM，离线可跑。
+2. **固定规则可复现**：11 条规则覆盖 50Ω、阻抗不连续、谐波、回流、隔离、探针、DFM，离线可跑。
 3. **AI 有边界**：LLM 只引用真实图元 ID，坐标本地反查，不覆盖固定规则，不生成执行动作。
 4. **冲突不静默**：阻抗 vs 间距、DFM vs 探针、端口隔离 vs 探针密度等冲突明确列出，不私自取舍。
 5. **每条建议有代价**：加工、探针、其他射频通道三维度评估，方便工程落地。
@@ -101,8 +101,8 @@
 ```powershell
 $env:PYTHONPATH = "src"
 python -m rf_fixture_agent --root . doctor
-python -m rf_fixture_agent --root . analyze --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3
-python -m rf_fixture_agent --root . run --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 --instruction "把 GSM_TX 顶层走线宽度从 12 mil 改成 20 mil。"
+python -m rf_fixture_agent --root . analyze --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3
+python -m rf_fixture_agent --root . run --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 --instruction "把 GSM_TX 顶层走线宽度从 12 mil 改成 20 mil。"
 ```
 
 然后打开 `runs/<run_id>/04_report/report.html`，展示风险坐标、依据标签、修改代价、规则冲突和变更记录。

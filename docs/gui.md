@@ -55,7 +55,7 @@ project_root/
 要求：Windows 10/11、Python 3.10+、嘉立创 EDA Pro CLI（`lceda-pro`）可用。
 
 ```powershell
-cd D:\wwt\XueXi\rf_fixture_agent
+cd <project_root>
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt -r requirements-gui.txt
@@ -92,6 +92,7 @@ python -m rf_fixture_agent --root . doctor
    - “打开 HTML 风险报告”：打开本次运行生成的 `report.html`。
    - “打开新版 .eprj3”：打开输出工程副本。
    - “导出变更记录”：将 `change_log.json` 另存为指定路径。
+   - “导出风险 CSV”：通过 CLI `export-risk-csv` 把当前风险结果导出为 UTF-8 BOM CSV，Excel 直接打开中文不乱码。
 
 ## 5. 设置面板
 

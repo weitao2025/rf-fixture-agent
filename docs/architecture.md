@@ -43,7 +43,7 @@
         |
         v
 [5] 射频专项评估
-    RiskAssessor -> RuleEngine: 10 条固定规则（4 条核心 + 6 条扩展）
+    RiskAssessor -> RuleEngine: 11 条固定规则（4 条核心 + 7 条扩展）
     -> 可选 LLM 几何推理（仅辅助，失败回退固定规则）
         |
         v
@@ -58,12 +58,14 @@
 | `src/rf_fixture_agent/cli.py` | 命令行入口：`doctor`、`parse/load`、`intent`、`validate-inputs`、`build-demo`、`analyze`、`risk/assess`、`report`、`run`、`apply/execute`、`demo` | CLI JSON 输出 |
 | `orchestrator.py` | 编排完整流程、运行目录、失败处理、报告生成 | `RunResult`、`run_manifest.json` |
 | `eda/cli.py` | 封装 `lceda-pro` 子进程、JSON 解析、超时和错误映射 | CLI envelope |
+| `utils/textio.py` | 子进程字节输出编码探测：UTF-8 / GBK / UTF-16，修复日志中文乱码 | 解码文本与编码名 |
 | `eda/session.py` | 打开/关闭 headless 会话，确保会话销毁 | `LcedaSession` |
 | `eda/extractor.py` | 调用 `extract_snapshot.js`，补充工程哈希和 CLI 元数据 | `DesignSnapshot` |
 | `loader/` | 独立工程加载与解析：路径/入口校验、`format validate`、真实快照提取、mil/mm 与图层归一化 | 结构化 JSON（`schema_version=1.0.0`） |
 | `loader/auxiliary.py` | BOM/点位/Gerber 辅助输入校验：单位、网络、板框一致性 | `validate-inputs` 结果 |
 | `eda/snapshot_diff.py` | 前后快照差分，生成真实变更记录和结构告警 | `change_log.json` |
 | `intent/prompt_guard.py` | 提示词归一化与过滤：空、超长、控制字符、注入、越界、模糊 | `PromptCheck` |
+| `intent/llm_resolver.py` | 可选 LLM 槽位消歧：只允许从真实网络/元件候选中选择，不生成数值或新对象；`run`/`intent` 仅在确定性解析失败且显式开启时调用 | `llm_hints` |
 | `intent/nl_parser.py` | 严格自然语言解析：分句、四类动作分类、槽位提取、歧义追问 | `ParseResult` |
 | `intent/nl_models.py` | 解析结果模型，`status=ok` 时可转执行层 `ChangePlan` | `ParsedAction`、`ParseIssue` |
 | `intent/parser.py` | 旧规则式解析器，保留与既有 orchestrator 执行链的兼容性 | `ChangePlan` |
@@ -75,7 +77,7 @@
 | `safety/project_guard.py` | 工程复制、哈希、格式校验、原工程不变性检查 | hash/validation 证据 |
 | `safety/precheck.py` | 动作执行前的数值与板框边界门禁 | `precheck.json` |
 | `safety/verification.py` | 回读差分、线宽重分段校验、DRC 回归门禁 | `verification`/`drc_compare` |
-| `rules/` | 十条固定射频风险规则（RF/电源平行、端口地铜、测试点避让、大电流近 RF、谐波、地回流、端口隔离、探针、50Ω 阻抗、基础 DFM） | `RiskFinding[]` |
+| `rules/` | 十一条固定射频风险规则（RF/电源平行、端口地铜、测试点避让、大电流近 RF、谐波、地回流、端口隔离、探针、50Ω 阻抗、阻抗不连续、基础 DFM） | `RiskFinding[]` |
 | `assess/data_quality.py` | 快照数据完整性检查：图层/网络/图元/板框/叠层缺失时输出 `data_gaps`，防止空数据被误判为 0 风险 | `data_gaps` |
 | `assess/cost.py` | 按规则类型估算修改代价：加工、探针、其他射频通道影响 | `cost_assessment` |
 | `assess/conflicts.py` | 检测阻抗/间距、DFM/探针、端口隔离/探针密度等规则冲突，不自动取舍 | `summary.rule_conflicts` |
@@ -87,6 +89,7 @@
 | `report/builder.py` | 自包含 HTML 报告和真实几何 SVG，接受风险列表、变更记录和前后快照 | `report.html` |
 | `report/svg.py` | 板框、走线、焊盘、覆铜、过孔、风险圆环坐标映射与图层联动 | `board_svg` |
 | `report/generator.py` | 外部报告生成：快照 JSON + 风险列表 JSON + 变更记录 JSON → HTML | `generate_report()` |
+| `report/csv_export.py` | 风险结果 CSV 导出：固定规则 + LLM 辅助风险，UTF-8 BOM 兼容 Excel | `export-risk-csv` |
 | `demo/fixture_builder.py` | 生成可被 CLI 打开、读取的 GSM 谐波演示工程 | `.eprj3` 演示板 |
 | `js/extract_snapshot.js` | 通过 EDA JS API 读取 PCB、网络、焊盘、走线、覆铜、DRC | snapshot 原始数据 |
 | `js/apply_action.js` | 通过 EDA JS API 执行四类动作并逐项回读 | action result |
@@ -271,7 +274,7 @@ EDA 会把同层铺铜优先级规范化为连续顺序。`pcb_PrimitivePour.cre
 
 ## 9. 测试矩阵
 
-- `pytest -q`：134 项单元测试通过、2 项真实 CLI 集成测试默认跳过；覆盖单位、意图、校验、十条规则、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理 schema、差分、安全门禁、HTML 报告、工程加载解析和执行模块。
+- `pytest -q`：182 项单元测试通过、2 项真实 CLI 集成测试默认跳过；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、CLI 编码、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析和执行模块。
 - `python -m rf_fixture_agent doctor`：CLI 桥接可用性。
 - `python -m rf_fixture_agent analyze --project ...`：真实基线读取和报告生成。
 - `python -m rf_fixture_agent demo --keep`：GSM 谐波工装板四步连续改版。

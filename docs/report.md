@@ -43,7 +43,7 @@ python -m rf_fixture_agent --root . report `
 
 ```powershell
 python -m rf_fixture_agent --root . report `
-  --snapshot examples\gsm_harmonic_fixture_parsed.json `
+  --snapshot sample\out\gsm_harmonic_fixture_parsed.json `
   --risks runs\risk_demo.json `
   --changes runs\20261223-102409-aed739df\03_after\change_log.json `
   --output runs\external_report_demo.html

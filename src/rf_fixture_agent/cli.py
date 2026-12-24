@@ -15,9 +15,11 @@ from .eda.session import LcedaSession
 from .errors import ParameterValidationError, RfAgentError
 from .execution import ExecutionOptions, RevisionExecutor
 from .intent import NaturalLanguageParser
+from .intent.llm_resolver import resolve_intent_hints
 from .loader import LoadOptions, ProjectLoader, validate_auxiliary_inputs
 from .orchestrator import RfFixtureAgent
 from .report.builder import write_report
+from .report.csv_export import write_risk_csv
 from .report.generator import generate_report, load_snapshot_file
 from .utils.files import copy_project, write_json
 
@@ -79,6 +81,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="可选：真实 .eprj3 入口文件或目录；传入后使用真实快照校验网络/元件",
     )
     intent.add_argument("--output", default=None, help="把结构化解析结果写入 UTF-8 JSON 文件")
+    intent.add_argument(
+        "--use-llm",
+        action="store_true",
+        help="调用已配置的 LLM 在真实候选网络/元件中做槽位消歧（仅辅助，失败自动回退）",
+    )
     intent.add_argument("--indent", type=int, default=2, help="JSON 缩进空格数，默认 2")
 
     analyze = sub.add_parser("analyze", help="读取真实 .eprj3 并生成基线风险报告")
@@ -92,6 +99,11 @@ def build_parser() -> argparse.ArgumentParser:
     risk.add_argument("--project", required=True, help=".eprj3 入口文件或其所在目录")
     risk.add_argument("--output", default=None, help="风险 JSON 输出路径；省略时输出到 stdout")
     risk.add_argument("--html", default=None, help="可选：同时生成可视化 HTML 报告")
+    risk.add_argument(
+        "--csv",
+        default=None,
+        help="可选：同时导出风险结果 CSV（UTF-8 BOM，Excel 可直接打开）",
+    )
     risk.add_argument("--no-llm", action="store_true", help="仅运行固定规则引擎，跳过 LLM 几何推理")
     risk.add_argument("--with-drc", action="store_true", help="同时读取 DRC（较慢；风险评估本身不依赖 DRC）")
     risk.add_argument("--indent", type=int, default=2, help="JSON 缩进空格数，默认 2")
@@ -106,6 +118,18 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--output", required=True, help="HTML 输出路径")
     report.add_argument("--title", default=None, help="报告标题")
     report.add_argument("--project-name", default=None, help="报告中的项目名称")
+
+    export_csv = sub.add_parser(
+        "export-risk-csv",
+        aliases=["export-csv"],
+        help="把风险 JSON 导出为 Excel 可直接打开的 UTF-8 CSV（不读取工程）",
+    )
+    export_csv.add_argument(
+        "--risks",
+        required=True,
+        help="risk 输出、risk_assessment.json 或 risk_list 数组",
+    )
+    export_csv.add_argument("--output", required=True, help="CSV 输出路径")
 
     inputs = sub.add_parser(
         "validate-inputs",
@@ -127,6 +151,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="UTF-8 指令文件；与 --instruction 二选一，推荐 GUI/自动化使用",
     )
     run.add_argument("--dry-run", action="store_true", help="只解析和预检，不写工程")
+    run_llm = run.add_mutually_exclusive_group()
+    run_llm.add_argument(
+        "--use-llm",
+        action="store_true",
+        help="确定性解析失败时，允许 LLM 在真实候选网络/元件中辅助消歧",
+    )
+    run_llm.add_argument(
+        "--no-llm",
+        action="store_true",
+        help="强制关闭 LLM 意图消歧，保持全流程确定性",
+    )
 
     apply_cmd = sub.add_parser(
         "apply",
@@ -180,16 +215,20 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if result.status == "success" else 2
         if args.command in {"risk", "assess"}:
             return _run_risk(args)
+        if args.command in {"export-risk-csv", "export-csv"}:
+            return _run_export_risk_csv(args)
         if args.command == "report":
             return _run_report(args)
         if args.command == "validate-inputs":
             return _run_validate_inputs(args)
         if args.command == "run":
             agent = _agent(args)
+            use_llm = True if args.use_llm else (False if args.no_llm else None)
             result = agent.revise(
                 args.project,
                 _instruction_from_args(args),
                 dry_run=args.dry_run,
+                use_llm=use_llm,
             )
             _print(result.to_dict())
             return 0 if result.status in {"success", "dry_run"} else 2
@@ -317,12 +356,38 @@ def _run_intent(args: argparse.Namespace) -> int:
             with LcedaSession(agent.cli, work_entry) as session:
                 snapshot = agent.extractor.extract(session, work_entry, include_drc=False)
         project_file = str(entry)
-    result = NaturalLanguageParser().parse(
-        _instruction_from_args(args),
+    instruction = _instruction_from_args(args)
+    parser = NaturalLanguageParser()
+    result = parser.parse(
+        instruction,
         snapshot=snapshot,
         board_profile=config.board_profile,
         rules=config.rules,
     )
+    llm_resolution: dict[str, Any] = {
+        "enabled": False,
+        "hints": {},
+        "note": "未请求 LLM 消歧，使用确定性解析",
+    }
+    # 与 run 主流程一致：确定性解析能给出完整动作时不调用模型；只有需要
+    # 澄清且显式 --use-llm 时，才在真实候选值内做一次槽位消歧并重试。
+    if getattr(args, "use_llm", False) and result.status != "ok":
+        llm_resolution = resolve_intent_hints(
+            instruction,
+            snapshot,
+            config.board_profile,
+            config.llm,
+        )
+        hints = dict(llm_resolution.get("hints") or {})
+        if hints:
+            result = parser.parse(
+                instruction,
+                snapshot=snapshot,
+                board_profile=config.board_profile,
+                rules=config.rules,
+                hints=hints,
+            )
+    result.llm_hints = dict(llm_resolution)
     payload = result.to_dict()
     payload["project_file"] = project_file
     if args.output:
@@ -390,6 +455,9 @@ def _run_risk(args: argparse.Namespace) -> int:
             rules=config.rules,
         )
         payload["report_path"] = str(report_path)
+    if args.csv:
+        csv_info = write_risk_csv(args.csv, payload, project_file=str(entry))
+        payload["csv_path"] = csv_info["output"]
     if args.output:
         output_path = Path(args.output).expanduser().resolve()
         write_json(output_path, payload)
@@ -398,6 +466,7 @@ def _run_risk(args: argparse.Namespace) -> int:
                 "status": "ok",
                 "output": str(output_path),
                 "report_path": payload.get("report_path"),
+                "csv_path": payload.get("csv_path"),
                 "findings": len(payload.get("findings") or []),
                 "llm_risks": assessment.summary.get("llm_risk_count", 0),
                 "highest_severity": assessment.summary.get("highest_severity"),
@@ -406,6 +475,33 @@ def _run_risk(args: argparse.Namespace) -> int:
         )
     else:
         print(json.dumps(payload, ensure_ascii=False, indent=max(0, int(args.indent))))
+    return 0
+
+
+def _run_export_risk_csv(args: argparse.Namespace) -> int:
+    risks_path = Path(args.risks).expanduser().resolve()
+    if not risks_path.is_file():
+        raise ParameterValidationError(
+            "风险 JSON 文件不存在",
+            details={"risks": str(risks_path)},
+        )
+    try:
+        # ``utf-8-sig`` accepts both BOM and BOM-less UTF-8.  Risk JSON written
+        # by PowerShell ``Set-Content -Encoding UTF8`` or Notepad carries a BOM,
+        # and plain ``utf-8`` would reject it with a confusing parse error.
+        payload = json.loads(risks_path.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ParameterValidationError(
+            "风险 JSON 文件无法解析",
+            details={"risks": str(risks_path), "error": str(exc)},
+        ) from exc
+    # Reuse the project path recorded by the ``risk`` command when present;
+    # the risk JSON itself is an input artifact, not a PCB project.
+    project_file = ""
+    if isinstance(payload, dict):
+        project_file = str(payload.get("project_file") or "")
+    result = write_risk_csv(args.output, payload, project_file=project_file)
+    _print(result)
     return 0
 
 
@@ -491,7 +587,8 @@ def _run_demo(args: argparse.Namespace) -> int:
     ]
     current = entry
     for index, instruction in enumerate(steps, start=1):
-        result = agent.revise(current, instruction)
+        # 演示必须可离线复现：即使本机启用了 LLM，也不进入消歧路径。
+        result = agent.revise(current, instruction, use_llm=False)
         outputs.append({"step": index, "instruction": instruction, "result": result.to_dict()})
         if result.status != "success" or not result.modified_project:
             _print({"status": "demo_failed", "steps": outputs})

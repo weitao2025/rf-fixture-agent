@@ -28,8 +28,12 @@ sample/out/
 examples/out/
 *.log
 
-# Legacy local development demos (the public sample lives in sample/)
-examples/
+# Legacy local demo board (the public sample lives in sample/); keep the
+# standalone example scripts runnable from a fresh clone.
+examples/*
+!examples/load_example.py
+!examples/parse_intent_example.py
+!examples/execution_demo.py
 
 # Local secrets and machine-specific config
 .env

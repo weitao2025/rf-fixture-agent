@@ -7,6 +7,7 @@ from pathlib import Path
 from rf_fixture_gui.cli_bridge import (
     CliBridge,
     CliError,
+    _decode_process_bytes,
     extract_last_json_object,
 )
 from rf_fixture_gui.settings import GuiSettings, load_settings, save_settings
@@ -31,6 +32,15 @@ another log line
 
 def test_extract_last_json_object_returns_none_without_json():
     assert extract_last_json_object("plain text only") is None
+
+
+def test_decode_process_bytes_keeps_chinese_logs_readable():
+    assert _decode_process_bytes("加载工程失败：网络 GSM_TX 不存在".encode("utf-8")) == (
+        "加载工程失败：网络 GSM_TX 不存在"
+    )
+    assert _decode_process_bytes("阻抗检查完成".encode("gb18030")) == "阻抗检查完成"
+    assert _decode_process_bytes("回流路径".encode("utf-16")) == "回流路径"
+    assert _decode_process_bytes(b"") == ""
 
 
 def test_cli_bridge_builds_root_argument(tmp_path: Path):
@@ -216,3 +226,31 @@ def test_environment_includes_gui_overrides(tmp_path: Path):
     assert environment["RF_FIXTURE_AGENT_JS_DIR"] == str(scripts.resolve())
     assert environment["RF_FIXTURE_AGENT_LLM_ENABLED"] == "1"
     assert environment["OPENAI_API_KEY"] == "test-key"
+
+
+def test_cli_bridge_export_risk_csv_delegates_to_cli(tmp_path: Path, monkeypatch):
+    bridge = CliBridge(tmp_path, GuiSettings())
+    captured: dict = {}
+
+    def fake_run_checked(args, *, timeout_s=None, log_callback=None):
+        arguments = list(args)
+        captured["args"] = arguments
+        captured["timeout_s"] = timeout_s
+        risks_path = Path(arguments[arguments.index("--risks") + 1])
+        captured["payload"] = json.loads(risks_path.read_text(encoding="utf-8"))
+        return {"status": "ok", "output": arguments[arguments.index("--output") + 1], "rows": 1}
+
+    monkeypatch.setattr(bridge, "run_checked", fake_run_checked)
+    output = tmp_path / "risks.csv"
+    assessment = {
+        "findings": [{"rule_id": "impedance_discontinuity", "severity": "HIGH"}],
+        "llm_advisory": {"risks": []},
+    }
+
+    result = bridge.export_risk_csv(assessment, output)
+
+    assert result["rows"] == 1
+    assert captured["args"][0] == "export-risk-csv"
+    assert captured["args"][-1] == str(output)
+    assert captured["payload"] == assessment
+    assert captured["timeout_s"] == 120

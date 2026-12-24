@@ -8,6 +8,7 @@ from . import (
     ground_return,
     harmonic,
     impedance,
+    impedance_discontinuity,
     port_isolation,
     probe,
     rf_high_current,
@@ -27,6 +28,7 @@ class RuleEngine:
         self.config = config
         self.rules: list[tuple[str, RuleFn]] = [
             (impedance.RULE_ID, impedance.evaluate),
+            (impedance_discontinuity.RULE_ID, impedance_discontinuity.evaluate),
             (harmonic.RULE_ID, harmonic.evaluate),
             (rf_high_current.RULE_ID, rf_high_current.evaluate),
             (ground_return.RULE_ID, ground_return.evaluate),

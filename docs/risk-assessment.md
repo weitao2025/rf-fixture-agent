@@ -22,7 +22,7 @@
 | `test_point_clearance` | 测试点与同层异网焊盘/走线/过孔净距、测试点间距、板边距离 | 净距 ≥ 0.5 mm，间距 ≥ 2.0 mm，板边 ≥ 1.0 mm | 测试点中心 |
 | `rf_high_current_crosstalk` | 大电流走线靠近 RF 线（平行或非平行）、线宽/电流、层关系 | 最小边距 ≤ 2.0 mm | 最近点附近线段中点 |
 
-扩展规则包括：`harmonic_coupling`（谐波耦合）、`ground_return_continuity`（地回流连续性）、`test_port_isolation`（测试端口隔离）、`probe_interference`（探针干扰）、`impedance_50ohm`（50Ω 阻抗筛查）、`dfm_basic`（基础 DFM）。所有规则的公式和阈值见 [rules.md](rules.md)。
+扩展规则包括：`harmonic_coupling`（谐波耦合）、`ground_return_continuity`（地回流连续性）、`test_port_isolation`（测试端口隔离）、`probe_interference`（探针干扰）、`impedance_50ohm`（50Ω 阻抗筛查）、`impedance_discontinuity`（阻抗不连续：线宽突变与换层回流）、`dfm_basic`（基础 DFM）。所有规则的公式和阈值见 [rules.md](rules.md)。
 
 当快照缺失图层、网络、焊盘/走线、板框或可用叠层时，`summary.data_complete=false`，`summary.data_gaps` 列出 `MISSING_*` 项；`core_rules_executed` 同时要求核心规则全部执行且没有数据缺口。缺少数据时不得把“未命中风险”解释为“0 风险合格”。
 
@@ -152,22 +152,22 @@ $env:PYTHONPATH = "src"
 
 # 固定规则离线风险列表
 python -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --output runs\risk_demo.json --no-llm
 
 # 如需同时带 DRC 摘要，增加 --with-drc（较慢，风险评估本身不依赖 DRC）
 python -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --output runs\risk_demo_with_drc.json --no-llm --with-drc
 
 # 允许 LLM 几何推理（需 config/llm.yaml 和 API Key）
 python -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --output runs\risk_demo_llm.json
 
 # 风险列表 + HTML 报告
 python -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --html runs\risk_demo.html
 ```
 
@@ -175,7 +175,7 @@ python -m rf_fixture_agent --root . risk `
 
 ## 6. 验收要点
 
-- `summary.rule_count == 10`；
+- `summary.rule_count == 11`；
 - `summary.core_rules_executed == true`，且 `core_rule_status` 中四条核心规则均为 `registered=true`、`executed=true`；
 - `summary.data_complete == true` 且 `summary.data_gap_count == 0`（针对完整工程）；缺叠层/板框时必须为 `false` 并列出数据缺口；
 - `risk_list` 每条含 `coordinates`、`severity`、`reason`、`recommendation`；

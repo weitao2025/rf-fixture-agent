@@ -21,6 +21,8 @@ def test_main_window_can_be_constructed_offscreen(tmp_path: Path):
         assert "射频测试工装" in window.windowTitle()
         assert window.preview_tabs.count() == 2
         assert window.start_button.text() == "开始 AI 改版评估"
+        assert window.export_risk_csv_button.text() == "导出风险 CSV"
+        assert window.export_risk_csv_button.isEnabled() is False
     finally:
         window.close()
         application.processEvents()

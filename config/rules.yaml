@@ -24,6 +24,14 @@ impedance:
   tolerance_percent: 10.0
   default_copper_thickness_mm: 0.035
 
+impedance_discontinuity:
+  enabled: true
+  width_step_ratio: 1.5
+  min_step_width_mil: 1.0
+  min_segment_length_mm: 0.5
+  connection_tolerance_mm: 0.02
+  max_return_via_distance_mm: 2.0
+
 rf_high_current:
   enabled: true
   max_edge_gap_mm: 2.0

@@ -1,12 +1,12 @@
 # 结构化测试汇总表
 
-> 环境：Windows 10/11，Python 3.12，`lceda-pro` 4.1.128，项目根目录 `D:\wwt\XueXi\rf_fixture_agent`。以下结果为本轮验证记录，命令均在项目根目录执行。
+> 环境：Windows 10/11，Python 3.12，`lceda-pro` 4.1.128，项目根目录 `<project_root>`。以下结果为本轮验证记录，命令均在项目根目录执行。
 
 ## 1. 总体结果
 
 | 测试层级 | 测试文件 / 命令 | 覆盖内容 | 结果 | 证据 |
 | --- | --- | --- | --- | --- |
-| 全量单元测试 | `$env:PYTHONPATH="src"; python -X utf8 -m pytest -q` | 规则、解析、执行、报告、输入契约、安全门禁、自检用例、评审增强、四类动作执行链 | **147 passed, 2 skipped** | pytest 终端输出 |
+| 全量单元测试 | `$env:PYTHONPATH="src"; python -X utf8 -m pytest -q` | 规则、解析、执行、报告、输入契约、安全门禁、自检用例、评审增强、四类动作执行链、CLI 编码、阻抗不连续（含坐标定位）、风险 CSV（含 BOM 输入）、LLM 意图消歧（含本地回环 HTTP 真实传输）、GUI 桥接导出 | **182 passed, 2 skipped** | pytest 终端输出 |
 | A/B/C 虚拟板用例 | `python -X utf8 -m pytest -q tests\test_self_check_cases.py` | A 标准板、B 已知缺陷、C 残缺/冲突输入 | **3 passed** | `tests/test_self_check_cases.py` |
 | 评审增强专项 | `python -X utf8 -m pytest -q tests\test_assessment_enrichment.py` | 依据标签、不确定性、修改代价、规则冲突、HTML 渲染 | **9 passed** | `tests/test_assessment_enrichment.py` |
 | 输入契约 | `python -X utf8 -m pytest -q tests\test_auxiliary_inputs.py` | BOM CSV、点位 CSV、Gerber 清单、单位/网络/板框校验 | **8 passed** | `tests/test_auxiliary_inputs.py` |
@@ -18,7 +18,7 @@
 ### 1.1 当前全量测试输出
 
 ```text
-147 passed, 2 skipped
+182 passed, 2 skipped
 ```
 
 2 项 skipped 为真实 CLI 集成测试，默认跳过；设置 `RF_FIXTURE_AGENT_RUN_CLI_TESTS=1` 后启用。
@@ -76,7 +76,7 @@
 ## 6. 复现命令清单
 
 ```powershell
-cd D:\wwt\XueXi\rf_fixture_agent
+cd <project_root>
 $env:PYTHONPATH = "src"
 
 # 全量测试

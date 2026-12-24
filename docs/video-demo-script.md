@@ -18,7 +18,7 @@
 先在 PowerShell 中执行：
 
 ```powershell
-cd D:\wwt\XueXi\rf_fixture_agent
+cd <project_root>
 $env:PYTHONPATH = "src"
 python -X utf8 -m rf_fixture_agent --root . doctor
 python -X utf8 -m rf_fixture_agent --root . build-demo --overwrite
@@ -28,7 +28,7 @@ python -X utf8 -m rf_fixture_agent --root . build-demo --overwrite
 
 - `doctor` 返回 `connected: true`、`versionMatch: true`；
 - `build-demo` 返回演示工程路径；
-- 终端编码为 UTF-8，文件树中能看到 `examples/gsm_harmonic_fixture/`。
+- 终端编码为 UTF-8，文件树中能看到 `sample/gsm_harmonic_fixture/`。
 
 建议录屏布局：
 
@@ -64,7 +64,7 @@ python -X utf8 -m rf_fixture_agent --root . doctor
 
 ```powershell
 python -X utf8 -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --output runs\video\01_baseline_risk.json `
   --html runs\video\01_baseline_risk.html `
   --no-llm
@@ -74,7 +74,7 @@ python -X utf8 -m rf_fixture_agent --root . risk `
 
 - 终端返回 `status: ok`；
 - `findings` 为非零（GSM 演示板通常为十余条固定规则风险，包含谐波、地回流与 50Ω 阻抗告警）；
-- `summary.rule_count = 10`；
+- `summary.rule_count = 11`；
 - `summary.core_rules_executed = true`；
 - `summary.data_complete = true`；
 - JSON 中每条 `risk_list` 都有 `coordinates`、`severity`、`reason`、`recommendation`、`basis_label`、`uncertainty`、`cost_assessment`；
@@ -113,7 +113,7 @@ python -X utf8 -m rf_fixture_agent --root . intent `
 
 ```powershell
 python -X utf8 -m rf_fixture_agent --root . run `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --instruction "在 J1 的 GSM_TX 网络附近、连接器右侧 4 mm 处新增一个直径 2 mm 的测试点，放到顶层。"
 ```
 
@@ -234,7 +234,7 @@ api_key_env: "OPENAI_API_KEY"
 
 ```powershell
 python -X utf8 -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --output runs\video\09_llm_risk.json
 ```
 
@@ -267,7 +267,7 @@ python -X utf8 -m rf_fixture_agent --root . run `
 python -X utf8 -m pytest -q
 ```
 
-预期：`134 passed, 2 skipped`（当前单元测试基线；真实 CLI 集成测试默认跳过）。
+预期：`182 passed, 2 skipped`（当前单元测试基线；真实 CLI 集成测试默认跳过）。
 
 **旁白要点**：
 
@@ -307,7 +307,7 @@ runs/<final_run>/03_after/risk_assessment.json
 
 ## 6. 录屏检查清单
 
-- [ ] 所有命令均从 `D:\wwt\XueXi\rf_fixture_agent` 开始；
+- [ ] 所有命令均从 `<project_root>` 开始；
 - [ ] `PYTHONPATH` 已设置为 `src`；
 - [ ] 终端中没有 API Key、账号、个人路径隐私；
 - [ ] 真实 `.eprj3` 路径和真实生成报告可见；

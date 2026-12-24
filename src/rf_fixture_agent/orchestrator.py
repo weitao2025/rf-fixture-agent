@@ -15,7 +15,8 @@ from .eda.cli import LcedaCli
 from .eda.extractor import SnapshotExtractor
 from .eda.session import LcedaSession
 from .eda.snapshot_diff import diff_snapshots
-from .errors import RfAgentError
+from .errors import IntentError, RfAgentError
+from .intent.llm_resolver import resolve_intent_hints
 from .intent.parser import RuleIntentParser
 from .intent.validator import validate_plan
 from .report.builder import write_report
@@ -142,7 +143,14 @@ class RfFixtureAgent:
             },
         )
 
-    def revise(self, project: str | Path, instruction: str, *, dry_run: bool = False) -> RunResult:
+    def revise(
+        self,
+        project: str | Path,
+        instruction: str,
+        *,
+        dry_run: bool = False,
+        use_llm: bool | None = None,
+    ) -> RunResult:
         workspace = create_run_workspace(project, self.config.work_root)
         run_dir = workspace.run_dir
         try:
@@ -151,7 +159,7 @@ class RfFixtureAgent:
             with LcedaSession(self.cli, workspace.work_entry) as session:
                 before = self.extractor.extract(session, workspace.work_entry, include_drc=True)
                 write_json(run_dir / "01_before" / "design_snapshot.json", before.to_dict())
-                plan = self.parser.parse(instruction, before, self.config.board_profile)
+                plan, intent_llm = self._plan_with_optional_llm(instruction, before, use_llm)
                 validate_plan(plan, before, self.config)
                 concrete_actions = self.planner.build(plan, before)
                 precheck = precheck_actions(concrete_actions, before)
@@ -160,6 +168,7 @@ class RfFixtureAgent:
                     {
                         "instruction": instruction,
                         "actions": [action.to_dict() for action in plan.actions],
+                        "llm_hints": intent_llm,
                     },
                 )
                 write_json(run_dir / "02_plan" / "change_plan.json", plan.to_dict())
@@ -178,6 +187,7 @@ class RfFixtureAgent:
                         plan=plan,
                         concrete_actions=concrete_actions,
                         evaluation=evaluation,
+                        intent_llm=intent_llm,
                     )
                 response = session.invoke(
                     code_file=self.js_dir / "apply_action.js",
@@ -223,6 +233,7 @@ class RfFixtureAgent:
                 "work_hash_before": workspace.work_hash_before["sha256"],
                 "work_hash_after": hash_tree(workspace.work_root)["sha256"],
                 "instruction": instruction,
+                "intent_llm": intent_llm,
                 "plan": plan.to_dict(),
                 "concrete_actions": concrete_actions,
                 "format_validation": format_validation,
@@ -297,6 +308,7 @@ class RfFixtureAgent:
         plan: Any,
         concrete_actions: list[dict[str, Any]],
         evaluation: dict[str, Any],
+        intent_llm: dict[str, Any],
     ) -> RunResult:
         assessment = self.risk_assessor.assess(before, evaluation=evaluation)
         generated_at = datetime.now(timezone.utc).isoformat()
@@ -307,6 +319,7 @@ class RfFixtureAgent:
             "generated_at": generated_at,
             "project_file": str(workspace.source_entry),
             "instruction": instruction,
+            "intent_llm": intent_llm,
             "plan": plan.to_dict(),
             "concrete_actions": concrete_actions,
             "rule_version": self._rule_version(),
@@ -348,6 +361,53 @@ class RfFixtureAgent:
         if not path.exists():
             return "rules-v1"
         return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+
+    def _plan_with_optional_llm(
+        self,
+        instruction: str,
+        snapshot: DesignSnapshot,
+        use_llm: bool | None,
+    ) -> tuple[Any, dict[str, Any]]:
+        """Parse deterministically first and only use the LLM on ambiguity.
+
+        Calling the model for every instruction would waste latency and add a
+        nondeterministic dependency to a workflow that is normally exact.  The
+        hint path runs only when the deterministic parser cannot resolve a
+        required slot; its output is filtered against real snapshot values
+        before the strict parser retries.
+        """
+
+        try:
+            plan = self.parser.parse(instruction, snapshot, self.config.board_profile)
+        except IntentError:
+            enabled = (
+                use_llm
+                if use_llm is not None
+                else bool(self.config.llm.get("enabled"))
+            )
+            if not enabled:
+                raise
+            intent_llm = resolve_intent_hints(
+                instruction,
+                snapshot,
+                self.config.board_profile,
+                self.config.llm,
+            )
+            hints = dict(intent_llm.get("hints") or {})
+            if not hints:
+                raise
+            plan = self.parser.parse(
+                instruction,
+                snapshot,
+                self.config.board_profile,
+                hints=hints,
+            )
+            return plan, intent_llm
+        return plan, {
+            "enabled": False,
+            "hints": {},
+            "note": "确定性解析已成功，未调用 LLM",
+        }
 
     @staticmethod
     def _finding_from_dict(item: dict[str, Any]) -> Any:

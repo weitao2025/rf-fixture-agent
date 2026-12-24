@@ -153,6 +153,7 @@ class ParseResult:
     actions: list[ParsedAction] = dataclass_field(default_factory=list)
     questions: list[ParseIssue] = dataclass_field(default_factory=list)
     warnings: list[str] = dataclass_field(default_factory=list)
+    llm_hints: dict[str, Any] = dataclass_field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -166,6 +167,7 @@ class ParseResult:
             "actions": [action.to_dict() for action in self.actions],
             "questions": [question.to_dict() for question in self.questions],
             "warnings": list(self.warnings),
+            "llm_hints": dict(self.llm_hints),
         }
 
     def to_change_plan(self) -> ChangePlan:

@@ -1,6 +1,6 @@
 # 分步开发计划与 Commit 描述
 
-本项目按“先核心、后外壳、再打包与文档”的顺序开发。当前工作区不是旧项目 Git 仓库；建议在新的公开仓库中按下面顺序真实提交，不要伪造日期、作者或历史。
+本项目按“先核心、后外壳、再打包与文档”的顺序开发。公开仓库为 `https://github.com/weitao2025/rf-fixture-agent`（`main` 分支）。下表 1–11 条与 `main` 已有提交逐一对应，可用 `git log --oneline --reverse` 核对；12–16 条是本轮工作区尚未提交的迭代拆分建议。所有提交都需真实产生，不要伪造日期、作者或历史。
 
 ## 1. 提交原则
 
@@ -19,12 +19,16 @@
 | 4 | `feat(intent): add natural-language instruction parsing and validation` | `src/rf_fixture_agent/intent/`、`config/board_profile.yaml` | `intent` 命令与参数追问用例 |
 | 5 | `feat(execution): add four controlled revision actions with readback` | `actions/`、`execution/`、`src/rf_fixture_agent/eda/session.py`、`scripts/apply_action.js` | `pytest -q tests/test_execution.py` |
 | 6 | `feat(report): add HTML risk report with change log and evidence` | `report/` 模板、风险坐标/等级/建议/免责声明 | `report` 命令生成可打开 HTML |
-| 7 | `feat(agent): wire end-to-end CLI pipeline and sample fixture` | `orchestrator.py`、`cli.py`、`sample/gsm_harmonic_fixture/` | `build-demo`、`demo`、`analyze`、`run` |
-| 8 | `test(core): add unit tests and virtual A/B/C fixture cases` | `tests/`、`docs/self-check.md`、`docs/test-summary.md` | `pytest -q` |
-| 9 | `feat(gui): add PySide6 main window and CLI bridge worker` | `src/rf_fixture_gui/main.py`、`cli_bridge.py`、`worker.py` | `python run_gui.py` 打开主窗口 |
-| 10 | `feat(gui): add settings, error dialogs and result actions` | `dialogs.py`、`view_models.py`、`settings.py`、`paths.py` | 设置保存、CLI 错误弹窗、打开报告/工程 |
-| 11 | `build(packaging): add PyInstaller build script and Windows bundle` | `build.bat`、`requirements.txt`、PyInstaller 数据文件 | `build.bat` 生成 GUI 与 CLI 两个 exe |
-| 12 | `docs: add reproduction guide, video script and limitation notes` | `docs/test-reproduce.md`、`docs/video-demo.md`、`docs/gui.md` | 按文档从空环境复现 |
+| 7 | `feat(agent): wire end-to-end CLI pipeline, LLM review and sample fixture` | `orchestrator.py`、`cli.py`、`sample/gsm_harmonic_fixture/` | `build-demo`、`demo`、`analyze`、`run` |
+| 8 | `feat(gui): add PySide6 main window, settings dialog and CLI bridge worker` | `src/rf_fixture_gui/main.py`、`dialogs.py`、`cli_bridge.py`、`worker.py`、`view_models.py`、`settings.py`、`paths.py` | `python run_gui.py` 打开主窗口 |
+| 9 | `test(core): add unit tests and virtual A/B/C fixture cases` | `tests/`、`docs/self-check.md`、`docs/test-summary.md` | `pytest -q` |
+| 10 | `build(packaging): add PyInstaller build script for GUI and CLI bundles` | `build.bat`、`requirements.txt`、PyInstaller 数据文件 | `build.bat` 生成 GUI 与 CLI 两个 exe |
+| 11 | `docs: add reproduction guide, video script and limitation notes` | `docs/test-reproduce.md`、`docs/video-demo.md`、`docs/gui.md` | 按文档从空环境复现 |
+| 12 | `refactor(intent): expose split_clauses as public helper`（待提交） | `src/rf_fixture_agent/intent/nl_parser.py` | `pytest -q tests/test_intent_llm_flow.py` |
+| 13 | `feat(rules): add impedance discontinuity screening for RF traces and via returns`（待提交） | `rules/impedance_discontinuity.py`、`rules/engine.py`、`assess/cost.py`、`config/rules.yaml`、`docs/rules.md` | `pytest -q tests/test_rules.py` |
+| 14 | `fix(logging): decode lceda-pro console output with detected encoding`（待提交） | `utils/textio.py`、`eda/cli.py`、`src/rf_fixture_gui/cli_bridge.py` | `pytest -q tests/test_textio.py tests/test_gui_cli_bridge.py` |
+| 15 | `feat(report): export risk assessment as UTF-8 BOM CSV`（待提交） | `report/csv_export.py`、`cli.py`、`src/rf_fixture_gui/main.py` | `risk --csv` 后 `Format-Hex` 首字节为 `EF BB BF` |
+| 16 | `feat(intent): add bounded LLM slot disambiguation with deterministic fallback`（待提交） | `intent/llm_resolver.py`、`orchestrator.py`、`cli.py` | `pytest -q tests/test_llm_resolver.py tests/test_intent_llm_flow.py` |
 
 ## 3. 提交前检查
 
@@ -41,15 +45,8 @@ $env:RF_FIXTURE_AGENT_RUN_CLI_TESTS = "1"
 python -X utf8 -m pytest -q tests\test_loader.py::test_real_cli_loads_demo_project tests\test_execution.py::test_real_cli_executes_three_actions_with_readback
 ```
 
-## 4. 远程仓库初始化参考
+## 4. 远程仓库初始化（已完成，仅作历史记录）
 
-```powershell
-git init
-git add README.md LICENSE .gitignore requirements.txt src scripts sample docs tests build.bat run_gui.py
-git commit -m "chore: initialize repository with project documentation"
-git branch -M main
-git remote add origin <your-public-repository-url>
-git push -u origin main
-```
+仓库 `https://github.com/weitao2025/rf-fixture-agent` 已初始化并包含上表 1–11 条提交，**不要重复执行本段命令**。首个提交的真实信息为 `chore: initialize repository with MIT license and dependencies`，可用 `git log --oneline --reverse | Select-Object -First 1` 核对。
 
 后续按上表逐项提交，保证每条提交都能在本地重放并通过对应验证命令。

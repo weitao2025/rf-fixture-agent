@@ -3,11 +3,14 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import replace
 
+import pytest
+
 from rf_fixture_agent.domain.models import DesignSnapshot
 from rf_fixture_agent.assess.risk_assessor import CORE_RULE_IDS, RiskAssessor
 from rf_fixture_agent.rules import (
     dfm_basic,
     impedance,
+    impedance_discontinuity,
     port_isolation,
     probe,
     rf_high_current,
@@ -19,12 +22,12 @@ from rf_fixture_agent.rules.engine import RuleEngine
 from tests.conftest import make_snapshot
 
 
-def test_rule_engine_registers_ten_rf_rules(snapshot: DesignSnapshot, config):
+def test_rule_engine_registers_eleven_rf_rules(snapshot: DesignSnapshot, config):
     result = RuleEngine(config).evaluate(snapshot)
     assert result["rule_errors"] == []
     rule_ids = Counter(item["rule_id"] for item in result["findings"])
     registered = {rule_id for rule_id, _ in RuleEngine(config).rules}
-    assert result["rule_count"] == 10
+    assert result["rule_count"] == 11
     assert set(rule_ids) <= registered
     assert set(CORE_RULE_IDS) <= registered
     assert {
@@ -34,6 +37,7 @@ def test_rule_engine_registers_ten_rf_rules(snapshot: DesignSnapshot, config):
         "test_port_isolation",
         "probe_interference",
         "impedance_50ohm",
+        "impedance_discontinuity",
         "dfm_basic",
     } <= registered
     assert all(item["coordinates"] for item in result["findings"])
@@ -198,7 +202,7 @@ def test_high_current_rule_detects_non_parallel_proximity(config):
 def test_risk_assessor_returns_risk_list_with_required_fields(snapshot, config):
     assessment = RiskAssessor(config).assess(snapshot, use_llm=False)
     payload = assessment.to_dict()
-    assert payload["summary"]["rule_count"] == 10
+    assert payload["summary"]["rule_count"] == 11
     assert payload["summary"]["core_rules_executed"] is True
     assert payload["summary"]["data_complete"] is True
     assert payload["summary"]["data_gap_count"] == 0
@@ -242,6 +246,98 @@ def test_impedance_rule_reports_data_gap_without_stackup(snapshot, config):
     assert finding.confidence == "C"
     assert finding.metrics["data_gap"] is True
     assert "叠层" in finding.reason
+
+
+def _via(via_id: str, net: str, x: float, y: float) -> dict:
+    return {
+        "id": via_id,
+        "net": net,
+        "x": x,
+        "y": y,
+        "diameter": 24,
+        "hole_diameter": 12,
+    }
+
+
+def test_impedance_discontinuity_detects_width_step(config):
+    snapshot = make_snapshot()
+    snapshot.lines = [
+        _line("rf_wide", "GSM_TX", 200, 1250, 1200, 1250, 40),
+        _line("rf_narrow", "GSM_TX", 1200, 1250, 2200, 1250, 12),
+    ]
+    snapshot.pads = []
+    snapshot.vias = []
+    findings = impedance_discontinuity.evaluate(snapshot, config)
+    steps = [item for item in findings if item.metrics.get("kind") == "width_step"]
+    assert len(steps) == 1
+    step = steps[0]
+    assert step.rule_id == "impedance_discontinuity"
+    assert step.metrics["width_step_ratio"] == pytest.approx(40 / 12, rel=1e-3)
+    assert step.coordinates[0]["unit"] == "mil"
+    assert "线宽突变" in step.reason
+    assert "场求解器" in step.recommendation or "HFSS" in step.recommendation
+
+
+def test_impedance_discontinuity_ignores_uniform_width(snapshot, config):
+    findings = impedance_discontinuity.evaluate(snapshot, config)
+    assert [item for item in findings if item.metrics.get("kind") == "width_step"] == []
+
+
+def test_impedance_discontinuity_marker_uses_shared_endpoint(config):
+    snapshot = make_snapshot()
+    snapshot.lines = [
+        _line("rf_wide", "GSM_TX", 200, 1250, 1200, 1250, 40),
+        # EDA 允许任意走线方向：窄线从远端起画，连接点仍应是 (1200, 1250)。
+        _line("rf_narrow", "GSM_TX", 2200, 1250, 1200, 1250, 12),
+    ]
+    snapshot.pads = []
+    snapshot.vias = []
+    findings = impedance_discontinuity.evaluate(snapshot, config)
+    steps = [item for item in findings if item.metrics.get("kind") == "width_step"]
+    assert len(steps) == 1
+    coordinate = steps[0].coordinates[0]
+    assert coordinate["x"] == pytest.approx(1200.0, abs=0.01)
+    assert coordinate["y"] == pytest.approx(1250.0, abs=0.01)
+
+
+def test_impedance_discontinuity_flags_rf_via_without_ground_return(config):
+    snapshot = make_snapshot()
+    snapshot.vias = [_via("rf_via", "GSM_TX", 2000, 1250)]
+    findings = impedance_discontinuity.evaluate(snapshot, config)
+    returns = [item for item in findings if item.metrics.get("kind") == "return_via"]
+    assert len(returns) == 1
+    assert returns[0].metrics["nearest_ground_via_mm"] is None
+    assert returns[0].confidence == "C"
+    assert "GND" in returns[0].reason
+
+
+def test_impedance_discontinuity_accepts_nearby_ground_via(config):
+    snapshot = make_snapshot()
+    snapshot.vias = [
+        _via("rf_via", "GSM_TX", 2000, 1250),
+        _via("gnd_via", "GND", 2050, 1250),
+    ]
+    findings = impedance_discontinuity.evaluate(snapshot, config)
+    assert [item for item in findings if item.metrics.get("kind") == "return_via"] == []
+
+
+def test_impedance_discontinuity_can_be_disabled(config):
+    snapshot = make_snapshot()
+    snapshot.lines = [
+        _line("rf_wide", "GSM_TX", 200, 1250, 1200, 1250, 40),
+        _line("rf_narrow", "GSM_TX", 1200, 1250, 2200, 1250, 12),
+    ]
+    disabled = replace(
+        config,
+        rules={
+            **config.rules,
+            "impedance_discontinuity": {
+                **(config.rules.get("impedance_discontinuity") or {}),
+                "enabled": False,
+            },
+        },
+    )
+    assert impedance_discontinuity.evaluate(snapshot, disabled) == []
 
 
 def test_rf_port_ground_accepts_bottom_reference_plane(snapshot, config):

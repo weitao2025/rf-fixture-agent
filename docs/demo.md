@@ -13,7 +13,7 @@
 演示工程：
 
 ```text
-examples/gsm_harmonic_fixture/gsm_harmonic_fixture.eprj3
+sample/gsm_harmonic_fixture/gsm_harmonic_fixture.eprj3
 ```
 
 工程包含 `GSM_TX`、`PA_OUT`、`HARM_MEAS`、`VBAT`、`GND` 网络，J1/J2 端口，TP1/TP2 测试点，顶层/底层 GND 覆铜，以及刻意设置的 RF/大电流平行段。
@@ -21,10 +21,10 @@ examples/gsm_harmonic_fixture/gsm_harmonic_fixture.eprj3
 ## 2. 前置检查
 
 ```powershell
-cd D:\wwt\XueXi\rf_fixture_agent
+cd <project_root>
 $env:PYTHONPATH = "src"
 python -m rf_fixture_agent --root . doctor
-lceda-pro format validate --file "examples\gsm_harmonic_fixture\pcb\PCB1.epcb2" --max-problems 20
+lceda-pro format validate --file "sample\gsm_harmonic_fixture\pcb\PCB1.epcb2" --max-problems 20
 ```
 
 通过条件：
@@ -53,7 +53,7 @@ python -m rf_fixture_agent --root . demo --keep
 ### 步骤 0：基线分析
 
 ```powershell
-python -m rf_fixture_agent --root . analyze --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3
+python -m rf_fixture_agent --root . analyze --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3
 ```
 
 观察：
@@ -66,7 +66,7 @@ python -m rf_fixture_agent --root . analyze --project examples\gsm_harmonic_fixt
 
 ```powershell
 python -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --output runs\risk_demo.json --no-llm
 ```
 
@@ -82,7 +82,7 @@ python -m rf_fixture_agent --root . risk `
 
 ```powershell
 python -m rf_fixture_agent --root . risk `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --html runs\risk_demo.html
 ```
 
@@ -106,7 +106,7 @@ python -m rf_fixture_agent --root . intent `
 
 ```powershell
 python -m rf_fixture_agent --root . run `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --instruction "在 J1 的 GSM_TX 网络附近、连接器右侧 4 mm 处新增一个直径 2 mm 的测试点，放到顶层。"
 ```
 
@@ -201,7 +201,7 @@ python -m rf_fixture_agent --root . run `
 - `01_before/design_snapshot.json`：改版前真实快照；
 - `02_plan/concrete_actions.json`：翻译后的 EDA 动作；
 - `03_after/change_log.json`：真实差分变更记录；
-- `03_after/risk_findings.json`：十条规则结果；
+- `03_after/risk_findings.json`：十一条规则结果；
 - `03_after/risk_assessment.json`：固定规则 + 可选 LLM 辅助的统一风险列表；
 - `03_after/drc_compare.json`：DRC 前后对比；
 - `04_report/report.html`：可视化报告；
@@ -221,14 +221,14 @@ powershell -ExecutionPolicy Bypass -File scripts\demo_execution.ps1
 $env:PYTHONPATH = "src"
 
 python -m rf_fixture_agent --root . intent `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --instruction "在主集端口右侧 4 mm 增加直径 2 mm 的耦合测试点，放到顶层；在 GSM_TX 和 VBAT 平行段之间增加宽度 3 mm 的 GND 隔离地铜皮，放到顶层，优先级 5；把 GSM_TX 顶层走线从 12 mil 加宽到 0.7 mm" `
   --output runs\execution_plan.json
 
 python -m rf_fixture_agent --root . apply `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --plan runs\execution_plan.json `
-  --output-dir examples\out
+  --output-dir sample\out
 ```
 
 预期证据：

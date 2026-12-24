@@ -38,12 +38,12 @@ $env:PYTHONPATH = "src"
 
 # 先解析工程
 python -m rf_fixture_agent --root . parse `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
-  --output examples\gsm_harmonic_fixture_parsed.json
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --output sample\out\gsm_harmonic_fixture_parsed.json
 
 # 再校验 BOM / 点位 / Gerber
 python -m rf_fixture_agent --root . validate-inputs `
-  --snapshot examples\gsm_harmonic_fixture_parsed.json `
+  --snapshot sample\out\gsm_harmonic_fixture_parsed.json `
   --bom path\to\bom.csv `
   --points path\to\test_points.csv `
   --gerber-dir path\to\gerber `

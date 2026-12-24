@@ -159,17 +159,17 @@ source format 校验失败 -> PROJECT_INVALID (cause=PROJECT_VALIDATION_FAILED)
 ### 7.1 CLI
 
 ```powershell
-cd D:\wwt\XueXi\rf_fixture_agent
+cd <project_root>
 $env:PYTHONPATH = "src"
 
 # 输出完整 JSON 摘要并写入文件
 python -m rf_fixture_agent --root . parse `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
-  --output examples\gsm_harmonic_fixture_parsed.json
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --output sample\out\gsm_harmonic_fixture_parsed.json
 
 # 直接输出到 stdout（可重定向）
 python -m rf_fixture_agent --root . parse `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3
 ```
 
 `load` 是 `parse` 的别名；`--with-drc` 会额外执行 DRC 读取，`--no-format-validation`
@@ -197,7 +197,7 @@ python -m rf_fixture_agent --root . parse `
 ### 7.2 Python 示例
 
 ```powershell
-python examples\load_example.py --output examples\gsm_harmonic_fixture_parsed.json
+python examples\load_example.py --output sample\out\gsm_harmonic_fixture_parsed.json
 ```
 
 核心代码：
@@ -206,7 +206,7 @@ python examples\load_example.py --output examples\gsm_harmonic_fixture_parsed.js
 from rf_fixture_agent.loader import LoadOptions, load_project
 
 payload = load_project(
-    r"examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3",
+    r"sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3",
     options=LoadOptions(validate_format=True, include_drc=False),
 )
 print(payload["counts"])

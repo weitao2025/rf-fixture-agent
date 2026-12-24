@@ -136,6 +136,44 @@ def _target_ref(text: str) -> str | None:
     return match.group(1).upper() if match else None
 
 
+_GROUND_NAMES = {"GND", "AGND", "PGND", "DGND", "EARTH", "SHIELD"}
+
+
+def _hint_net(snapshot: DesignSnapshot, hints: dict[str, Any]) -> str | None:
+    """Return a hinted net only when it is a real, non-ground snapshot net."""
+
+    value = str(hints.get("target_net") or "").strip()
+    if not value:
+        return None
+    for name in snapshot.net_names:
+        if name.upper() == value.upper() and name.upper() not in _GROUND_NAMES:
+            return name
+    return None
+
+
+def _hint_component(
+    snapshot: DesignSnapshot,
+    board_profile: dict[str, Any],
+    hints: dict[str, Any],
+) -> str | None:
+    """Return a hinted reference designator only when it exists on the board."""
+
+    value = str(hints.get("target_component") or "").strip().upper()
+    if not value:
+        return None
+    known = {str(ref).upper() for ref in (board_profile.get("ports") or {})}
+    known.update(str(ref).upper() for ref in (board_profile.get("test_points") or {}))
+    known.update(
+        str(pad.get("number")).upper() for pad in snapshot.pads if pad.get("number")
+    )
+    known.update(
+        str(component.get("designator")).upper()
+        for component in snapshot.components
+        if component.get("designator")
+    )
+    return value if value in known else None
+
+
 def _layer_id(text: str) -> int:
     lowered = text.lower()
     if "底层" in text or "bottom" in lowered or "背面" in text:
@@ -157,11 +195,15 @@ class RuleIntentParser:
         instruction: str,
         snapshot: DesignSnapshot,
         board_profile: dict[str, Any] | None = None,
+        hints: dict[str, Any] | None = None,
     ) -> ChangePlan:
         text = _norm(instruction)
         if not text:
             raise IntentError("指令为空")
         board_profile = board_profile or {}
+        hint_values = dict(hints or {})
+        hint_net = _hint_net(snapshot, hint_values)
+        hint_component = _hint_component(snapshot, board_profile, hint_values)
 
         actions: list[ActionSpec] = []
         # A single instruction may contain several sentences separated by
@@ -169,7 +211,13 @@ class RuleIntentParser:
         # rejected rather than silently ignored.
         clauses = [part.strip() for part in re.split(r"[;\n]", text) if part.strip()]
         for clause in clauses:
-            action = self._parse_one(clause, snapshot, board_profile)
+            action = self._parse_one(
+                clause,
+                snapshot,
+                board_profile,
+                hint_net=hint_net,
+                hint_component=hint_component,
+            )
             if action is not None:
                 actions.append(action)
         if not actions:
@@ -184,26 +232,42 @@ class RuleIntentParser:
         text: str,
         snapshot: DesignSnapshot,
         board_profile: dict[str, Any],
+        *,
+        hint_net: str | None = None,
+        hint_component: str | None = None,
     ) -> ActionSpec | None:
         lowered = text.lower()
 
         if re.search(r"(测试点|测试焊盘|探针点|test\s*point)", text, re.IGNORECASE) and re.search(
             r"(增加|新增|添加|加|create|add)", text, re.IGNORECASE
         ):
-            return self._parse_add_test_point(text, snapshot, board_profile)
+            return self._parse_add_test_point(
+                text,
+                snapshot,
+                board_profile,
+                hint_net=hint_net,
+                hint_component=hint_component,
+            )
 
         if re.search(r"(走线宽度|线宽|trace\s*width|width)", text, re.IGNORECASE) and re.search(
             r"(改|修改|调整|change|set)", text, re.IGNORECASE
         ):
-            return self._parse_change_width(text, snapshot)
+            return self._parse_change_width(text, snapshot, hint_net=hint_net)
 
         if re.search(r"(隔离地|隔离铜|地铜皮|地铜|gnd.*铜|覆铜|copper\s*pour)", text, re.IGNORECASE) and re.search(
             r"(增加|新增|添加|加|create|add)", text, re.IGNORECASE
         ):
-            return self._parse_isolation_copper(text, snapshot, board_profile)
+            return self._parse_isolation_copper(
+                text,
+                snapshot,
+                board_profile,
+                hint_net=hint_net,
+            )
 
-        if re.search(r"(平移|移动|挪动|旋转|adjust|move|rotate)", text, re.IGNORECASE) and _target_ref(text):
-            return self._parse_adjust_layout(text)
+        if re.search(r"(平移|移动|挪动|旋转|adjust|move|rotate)", text, re.IGNORECASE) and (
+            _target_ref(text) or hint_component
+        ):
+            return self._parse_adjust_layout(text, hint_component=hint_component)
 
         return None
 
@@ -212,13 +276,18 @@ class RuleIntentParser:
         text: str,
         snapshot: DesignSnapshot,
         board_profile: dict[str, Any],
+        *,
+        hint_net: str | None = None,
+        hint_component: str | None = None,
     ) -> ActionSpec:
         nets = [n for n in _nets_in_text(text, snapshot) if n not in {"GND"}]
+        if not nets and hint_net:
+            nets = [hint_net]
         net = nets[0] if nets else None
+        anchor = _target_ref(text) or hint_component
         if not net:
             # If the user says "J1 的测试点", use the configured port net.
-            target = _target_ref(text)
-            port_cfg = (board_profile.get("ports") or {}).get(target or "", {})
+            port_cfg = (board_profile.get("ports") or {}).get(anchor or "", {})
             net = port_cfg.get("net")
         if not net:
             raise IntentError(
@@ -226,7 +295,6 @@ class RuleIntentParser:
                 details={"instruction": text, "known_nets": sorted(snapshot.net_names)},
             )
 
-        anchor = _target_ref(text)
         direction = _direction(text) or "right"
         offset_mm = _extract_offset_mm(text)
         if offset_mm is None:
@@ -245,8 +313,16 @@ class RuleIntentParser:
         }
         return ActionSpec(op="add_test_point", params=params)
 
-    def _parse_change_width(self, text: str, snapshot: DesignSnapshot) -> ActionSpec:
+    def _parse_change_width(
+        self,
+        text: str,
+        snapshot: DesignSnapshot,
+        *,
+        hint_net: str | None = None,
+    ) -> ActionSpec:
         nets = [n for n in _nets_in_text(text, snapshot) if n not in {"GND"}]
+        if not nets and hint_net:
+            nets = [hint_net]
         if not nets:
             raise IntentError(
                 "修改走线宽度指令缺少可识别的网络名",
@@ -273,6 +349,8 @@ class RuleIntentParser:
         text: str,
         snapshot: DesignSnapshot,
         board_profile: dict[str, Any],
+        *,
+        hint_net: str | None = None,
     ) -> ActionSpec:
         ground_net = None
         for name in snapshot.net_names:
@@ -281,6 +359,8 @@ class RuleIntentParser:
                 break
         ground_net = ground_net or "GND"
         nets = [n for n in _nets_in_text(text, snapshot) if n != ground_net]
+        if len(nets) < 2 and hint_net and hint_net not in nets:
+            nets.append(hint_net)
         if len(nets) < 2:
             raise IntentError(
                 "增加隔离地铜皮需要指定两条被隔离的网络，例如“在 GSM_TX 和 VBAT 平行段之间”",
@@ -309,8 +389,8 @@ class RuleIntentParser:
             },
         )
 
-    def _parse_adjust_layout(self, text: str) -> ActionSpec:
-        target = _target_ref(text)
+    def _parse_adjust_layout(self, text: str, *, hint_component: str | None = None) -> ActionSpec:
+        target = _target_ref(text) or hint_component
         if not target:
             raise IntentError("调整端口周边布局缺少目标对象", details={"instruction": text})
         direction = _direction(text)

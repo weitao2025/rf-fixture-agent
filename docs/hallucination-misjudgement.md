@@ -5,7 +5,7 @@
 本 Agent 采用“**固定规则为主、LLM 辅助为辅、数据门禁优先**”的三层结构：
 
 1. **数据层**：缺图层、缺网络、缺焊盘、缺走线、缺板框、缺可用叠层时，输出 `data_gaps`，不把空数据解释为“0 风险”。
-2. **规则层**：10 条固定规则基于真实 `DesignSnapshot` 和显式阈值计算，可离线复现。
+2. **规则层**：11 条固定规则基于真实 `DesignSnapshot` 和显式阈值计算，可离线复现。
 3. **AI 层**：LLM 只能引用真实图元 ID，坐标由本地反查，未知 ID/类别/等级被丢弃；LLM 不生成 EDA 执行动作。
 
 ## 2. 重点风险场景与规避策略
@@ -56,7 +56,7 @@
 
 ### 5.2 规则层
 
-- 10 条规则全部有固定 `rule_id`、阈值和可解释的 `reason` / `recommendation`。
+- 11 条规则全部有固定 `rule_id`、阈值和可解释的 `reason` / `recommendation`。
 - 每条 risk 带 `confidence`（A/B/C）、`basis_label="【硬规则】"`、`uncertainty`。
 - 规则冲突写入 `summary.rule_conflicts`，不静默合并。
 

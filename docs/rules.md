@@ -299,7 +299,45 @@ error_ratio = abs(Z0 - 50) / 50
 
 本规则明确是一阶工程筛查，不是场求解器结果；报告建议必须用 HFSS/ADS/CST 或 TDR 复核连接器 launch、过孔和实际蚀刻。
 
-## 9.5 规则十：基础 DFM
+## 9.5 规则十：阻抗不连续筛查
+
+### 数据
+
+- RF 网络的真实走线段（含线宽与层）；
+- 真实过孔：RF 换层过孔与 GND 回流过孔；
+- 内层地铜几何：用于判断参考面是否连续。
+
+### 检查项
+
+1. **线宽突变**：同一 RF 网络、同一层、端点相接（容差 0.02 mm）的两段走线，宽度比 ≥ `width_step_ratio`（默认 1.5）时命中；过短线段（< `min_segment_length_mm`）和极细线（< `min_step_width_mil`）跳过。
+2. **换层回流缺失**：RF 过孔在 `max_return_via_distance_mm`（默认 2.0 mm）范围内没有 GND 过孔，或内层缺少地铜几何时命中。
+
+```text
+width_step_ratio = max(w_a, w_b) / min(w_a, w_b)
+score_width_step = min(100, 40 + (width_step_ratio - ratio_limit) * 30)
+score_return_via = min(100, 100 * (0.75 * normalized_distance + plane_penalty) + 10)
+```
+
+### 数据缺口
+
+- 工程中读不到任何 GND 过孔时，`metrics.data_gap=true`、`confidence=C`，输出“无法确认回流路径”的提示，而不是静默判定合格；
+- 内层无地铜会写入 `metrics.inner_layers_without_ground`。
+
+本规则只用于筛查阻抗突变与回流断点，过渡段形状、过孔 stub、反焊盘寄生必须用 HFSS/ADS/CST 或 TDR 复核。
+
+配置见 `config/rules.yaml`：
+
+```yaml
+impedance_discontinuity:
+  enabled: true
+  width_step_ratio: 1.5
+  min_step_width_mil: 1.0
+  min_segment_length_mm: 0.5
+  connection_tolerance_mm: 0.02
+  max_return_via_distance_mm: 2.0
+```
+
+## 9.6 规则十一：基础 DFM
 
 ### 检查项
 

@@ -187,7 +187,7 @@ python -m rf_fixture_agent --root . intent `
 
 # 可选：打开真实 .eprj3，用真实网络/元件校验目标
 python -m rf_fixture_agent --root . intent `
-  --project examples\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --instruction "在主集端口旁边增加耦合测试点，增加隔离地铜皮，射频走线加宽到 0.7 mm"
 ```
 

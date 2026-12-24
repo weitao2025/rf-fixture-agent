@@ -36,7 +36,7 @@
 
 ### 射频风险检查
 
-固定规则引擎包含十条规则，其中四类工装核心规则：
+固定规则引擎包含十一条规则，其中四类工装核心规则：
 
 - `rf_power_parallel_coupling`：RF 与电源走线平行耦合；
 - `rf_port_ground_continuity`：射频端口附近地铜连续性；
@@ -50,6 +50,7 @@
 - `test_port_isolation`：测试端口隔离；
 - `probe_interference`：探针干扰；
 - `impedance_50ohm`：50Ω 一阶阻抗筛查；
+- `impedance_discontinuity`：阻抗不连续筛查（RF 线宽突变、换层过孔缺少地回流）；
 - `dfm_basic`：基础 DFM 检查（线宽、测试点、过孔环宽、板边）。
 
 每条风险包含坐标、等级、原因、工程建议、修改代价、依据标签（【硬规则】/【AI推理】）和不确定性说明。规则冲突会显式列出，不自动取舍。
@@ -81,9 +82,14 @@ project_root/
 │  ├─ apply_action.js            # 改版动作桥接脚本
 │  ├─ demo.ps1
 │  ├─ demo_execution.ps1
+│  ├─ risk_demo.ps1             # 风险评估演示（默认读取 sample/）
 │  └─ self_check.ps1
 ├─ sample/
 │  └─ gsm_harmonic_fixture/      # 可复现的 GSM 谐波测试工装板
+├─ examples/                     # 独立示例脚本（默认读取 sample/）
+│  ├─ load_example.py            # 只读加载并输出结构化 JSON
+│  ├─ parse_intent_example.py    # 自然语言指令解析
+│  └─ execution_demo.py          # 四类动作执行链演示
 ├─ config/
 │  ├─ app.yaml
 │  ├─ board_profile.yaml
@@ -109,7 +115,8 @@ project_root/
 - `lceda-pro` 已加入 PATH；也可以在 `config/app.yaml` 或 GUI 设置中指定绝对路径
 
 ```powershell
-cd <project_root>
+git clone https://github.com/weitao2025/rf-fixture-agent.git
+cd rf-fixture-agent
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -144,7 +151,7 @@ GUI 操作：
 2. 等待工程概览和改版前风险预扫描；
 3. 输入自然语言改版需求；
 4. 点击“开始 AI 改版评估”；
-5. 查看变更清单，打开 HTML 报告或新版 `.eprj3`，导出变更记录。
+5. 查看变更清单，打开 HTML 报告或新版 `.eprj3`，导出变更记录或风险 CSV。
 
 ## 5. CLI 使用
 
@@ -164,6 +171,9 @@ python -m rf_fixture_agent --root . intent `
   --instruction "把 GSM_TX 顶层走线宽度从 12 mil 改成 20 mil。"
 ```
 
+可选 `--use-llm`：仅让大模型在真实网络/元件候选中做槽位消歧；模型不能生成坐标、尺寸、线宽或新网络，失败自动回退确定性解析。
+只有确定性解析拿不到完整参数且显式开启时才调用模型，正常指令不会产生额外 API 开销。
+
 ### 5.3 一次完整改版
 
 ```powershell
@@ -171,6 +181,8 @@ python -m rf_fixture_agent --root . run `
   --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --instruction "把 GSM_TX 顶层走线宽度从 12 mil 改成 20 mil。"
 ```
+
+`run` 支持 `--use-llm`（确定性解析失败时才做槽位消歧）与 `--no-llm`（强制全程确定性）；`demo` 固定按确定性路径执行，保证演示可复现。
 
 成功后输出：
 
@@ -189,7 +201,22 @@ python -m rf_fixture_agent --root . risk `
   --output runs\sample_risk.json --html runs\sample_risk.html --no-llm
 ```
 
-### 5.5 演示工程
+### 5.5 风险 CSV 导出
+
+`risk` 可直接附带 `--csv`，也可以从已有风险 JSON 单独导出：
+
+```powershell
+python -m rf_fixture_agent --root . risk `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --output runs\sample_risk.json --csv runs\sample_risk.csv --no-llm
+
+python -m rf_fixture_agent --root . export-risk-csv `
+  --risks runs\sample_risk.json --output runs\sample_risk.csv
+```
+
+CSV 使用 `utf-8-sig`（带 BOM），Excel 直接打开中文不乱码；同时包含固定规则与 LLM 辅助风险，可用 `source` 列筛选。
+
+### 5.6 演示工程
 
 ```powershell
 python -m rf_fixture_agent --root . build-demo --output sample --overwrite
@@ -241,7 +268,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`147 passed, 2 skipped`；真实 CLI 集成测试 `2 passed`（约 108 秒）。
+当前本机验证结果：`182 passed, 2 skipped`；真实 CLI 集成测试 `2 passed`（本机实测 80–86 秒，随 `lceda-pro` 启动耗时波动）。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 

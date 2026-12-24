@@ -20,6 +20,30 @@ LogCallback = Callable[[str], None]
 ProgressCallback = Callable[[int, str], None]
 
 
+def _decode_process_bytes(payload: bytes) -> str:
+    """Decode one line of child-process output without assuming UTF-8.
+
+    ``lceda-pro`` and some Windows Python builds write GBK or UTF-16 to the
+    console.  Decoding every line as UTF-8 is what produced ``?`` characters
+    in the GUI log panel; probing the real bytes keeps Chinese logs readable.
+    """
+
+    if not payload:
+        return ""
+    if payload[:2] in {b"\xff\xfe", b"\xfe\xff"}:
+        for encoding in ("utf-16", "utf-16-le", "utf-16-be"):
+            try:
+                return payload.decode(encoding)
+            except UnicodeDecodeError:
+                continue
+    for encoding in ("utf-8-sig", "utf-8", "gb18030"):
+        try:
+            return payload.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return payload.decode("utf-8", "replace")
+
+
 class CliCancelledError(RuntimeError):
     """Raised when the user cancels a running CLI task."""
 
@@ -123,7 +147,7 @@ class CliBridge:
         self.root = Path(project_root).resolve() if project_root else runtime_root()
         self.settings = settings or GuiSettings()
         self.timeout_s = float(timeout_s)
-        self._process: subprocess.Popen[str] | None = None
+        self._process: subprocess.Popen[bytes] | None = None
         self._cancel_event = threading.Event()
 
     # ------------------------------------------------------------------
@@ -260,10 +284,8 @@ class CliBridge:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 stdin=subprocess.DEVNULL,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                bufsize=1,
+                text=False,
+                bufsize=0,
                 creationflags=creationflags,
             )
         except FileNotFoundError as exc:
@@ -284,8 +306,17 @@ class CliBridge:
 
         def reader() -> None:
             assert process.stdout is not None
-            for line in process.stdout:
-                line_queue.put(line.rstrip("\r\n"))
+            pending = b""
+            while True:
+                chunk = process.stdout.readline()
+                if not chunk:
+                    break
+                pending += chunk
+                while b"\n" in pending:
+                    raw, pending = pending.split(b"\n", 1)
+                    line_queue.put(_decode_process_bytes(raw).rstrip("\r"))
+            if pending:
+                line_queue.put(_decode_process_bytes(pending).rstrip("\r"))
             line_queue.put(None)
 
         reader_thread = threading.Thread(target=reader, daemon=True)
@@ -338,7 +369,7 @@ class CliBridge:
         )
 
     @staticmethod
-    def _terminate_process(process: subprocess.Popen[str]) -> None:
+    def _terminate_process(process: subprocess.Popen[bytes]) -> None:
         if process.poll() is not None:
             return
         try:
@@ -519,3 +550,35 @@ class CliBridge:
             "manifest": manifest,
             "assessment": assessment,
         }
+
+    def export_risk_csv(
+        self,
+        assessment: dict[str, Any],
+        output_path: str | Path,
+        *,
+        log_callback: LogCallback | None = None,
+    ) -> dict[str, Any]:
+        """Export an existing assessment through the core CLI.
+
+        The GUI deliberately does not format CSV itself: it hands the CLI
+        artifact JSON to ``export-risk-csv`` so the core stays the only place
+        that decides column order and encoding (UTF-8 BOM for Excel).
+        """
+
+        with tempfile.TemporaryDirectory(prefix="rf-gui-csv-") as temporary:
+            risks_path = Path(temporary) / "risk_assessment.json"
+            risks_path.write_text(
+                json.dumps(assessment, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            return self.run_checked(
+                [
+                    "export-risk-csv",
+                    "--risks",
+                    str(risks_path),
+                    "--output",
+                    str(output_path),
+                ],
+                timeout_s=120,
+                log_callback=log_callback,
+            )

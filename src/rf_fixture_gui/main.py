@@ -280,14 +280,18 @@ class MainWindow(QMainWindow):
         self.open_project_button.clicked.connect(self.open_modified_project)
         self.export_changes_button = QPushButton("导出变更记录")
         self.export_changes_button.clicked.connect(self.export_changes)
+        self.export_risk_csv_button = QPushButton("导出风险 CSV")
+        self.export_risk_csv_button.clicked.connect(self.export_risk_csv)
         button_row.addWidget(self.open_report_button)
         button_row.addWidget(self.open_project_button)
         button_row.addWidget(self.export_changes_button)
+        button_row.addWidget(self.export_risk_csv_button)
         button_row.addStretch(1)
         layout.addLayout(button_row)
         self.open_report_button.setEnabled(False)
         self.open_project_button.setEnabled(False)
         self.export_changes_button.setEnabled(False)
+        self.export_risk_csv_button.setEnabled(False)
         return group
 
     @staticmethod
@@ -431,6 +435,7 @@ class MainWindow(QMainWindow):
         rows = risk_rows(assessment)
         self._populate_risk_table(rows)
         self.preview_tabs.setTabText(1, f"风险预扫描（{len(rows)}）")
+        self.export_risk_csv_button.setEnabled(bool(assessment))
         self.append_log(
             f"[GUI] 预览完成：识别到 {len(rows)} 条风险，"
             f"{len(snapshot.get('nets') or [])} 个网络。"
@@ -604,6 +609,9 @@ class MainWindow(QMainWindow):
             bool(modified_project and Path(str(modified_project)).exists())
         )
         self.export_changes_button.setEnabled(bool(change_log))
+        assessment = dict(data.get("assessment") or {})
+        if assessment:
+            self.export_risk_csv_button.setEnabled(True)
         self.progress_bar.setValue(100)
         status = str(result.get("status") or "")
         self.run_status_label.setText(
@@ -717,6 +725,57 @@ class MainWindow(QMainWindow):
         self.append_log(f"[GUI] 变更记录已导出：{selected}")
         self.statusBar().showMessage(f"已导出变更记录：{selected}")
 
+    def export_risk_csv(self) -> None:
+        """Export the current assessment through the core CLI.
+
+        The GUI never formats CSV itself; it delegates to
+        ``export-risk-csv`` so column order and the UTF-8 BOM stay defined in
+        one place.
+        """
+
+        assessment: dict[str, Any] = {}
+        if self.last_result:
+            assessment = dict(self.last_result.get("assessment") or {})
+        if not assessment and self.preview_bundle:
+            assessment = dict(self.preview_bundle.get("assessment") or {})
+        if not assessment:
+            QMessageBox.information(
+                self,
+                "无风险数据",
+                "当前没有可导出的风险评估结果，请先执行预览或改版评估。",
+            )
+            return
+        default_name = "risk_assessment.csv"
+        result = dict((self.last_result or {}).get("result") or {})
+        if result.get("run_id"):
+            default_name = f"risk_assessment_{result['run_id']}.csv"
+        selected, _ = QFileDialog.getSaveFileName(
+            self,
+            "导出风险 CSV",
+            str(Path.home() / default_name),
+            "CSV 文件 (*.csv);;所有文件 (*.*)",
+        )
+        if not selected:
+            return
+        bridge = self._new_bridge()
+        try:
+            info = bridge.export_risk_csv(
+                assessment,
+                selected,
+                log_callback=self.append_log,
+            )
+        except (CliError, OSError) as exc:
+            QMessageBox.critical(
+                self,
+                "导出失败",
+                self._format_exception(exc, include_details=True),
+            )
+            return
+        self.append_log(
+            f"[GUI] 风险 CSV 已导出：{info.get('output')}（{info.get('rows')} 行）"
+        )
+        self.statusBar().showMessage(f"已导出风险 CSV：{selected}")
+
     def open_settings(self) -> None:
         dialog = SettingsDialog(self.settings, self.root, self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
@@ -795,6 +854,7 @@ class MainWindow(QMainWindow):
         self.open_report_button.setEnabled(False)
         self.open_project_button.setEnabled(False)
         self.export_changes_button.setEnabled(False)
+        self.export_risk_csv_button.setEnabled(False)
 
     def cancel_current_task(self) -> None:
         if self.run_worker is not None and self.run_worker.isRunning():
