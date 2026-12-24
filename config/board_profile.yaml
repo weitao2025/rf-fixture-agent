@@ -1,0 +1,37 @@
+board_name: "GSM_HARMONIC_FIXTURE"
+default_frequency_mhz: 900.0
+
+nets:
+  GSM_TX:
+    role: rf
+    frequency_mhz: 900.0
+    max_harmonic_order: 3
+  PA_OUT:
+    role: rf
+    frequency_mhz: 900.0
+    max_harmonic_order: 3
+  HARM_MEAS:
+    role: rf
+    frequency_mhz: 900.0
+    max_harmonic_order: 3
+  VBAT:
+    roles: [power, high_current]
+    current_a: 2.0
+  GND:
+    role: ground
+
+ports:
+  J1:
+    type: SMA
+    net: GSM_TX
+    aliases: ["主集端口", "主集", "主端口", "主天线端口"]
+  J2:
+    type: SMA
+    net: HARM_MEAS
+    aliases: ["谐波端口", "谐波测试端口", "谐波测量端口"]
+
+test_points:
+  TP1:
+    net: GSM_TX
+  TP2:
+    net: VBAT
