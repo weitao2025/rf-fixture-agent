@@ -1,0 +1,94 @@
+geometry:
+  arc_chord_tolerance_mm: 0.02
+  parallel_angle_deg: 10.0
+  aggregation_radius_mm: 2.0
+
+net_classes:
+  ground_regex: "^(GND|AGND|PGND|DGND|EARTH|SHIELD)$"
+  rf_regex: "(?i)(^RF|RF_|^ANT|^GSM|^DCS|^PCS|^TX|^RX|^PA_|^LNA|^SMA|^CMW|^DUT)"
+  power_regex: "(?i)(^VCC|^VDD|^PWR|^PWR_|^\\+?5V|^\\+?12V)"
+  high_current_regex: "(?i)(^VBAT|^VIN|^VBUS|^BAT|^VCC|^VDD|^PWR|^\\+?5V|^\\+?12V)"
+  test_port_regex: "(?i)(^J[0-9]+|^TP[0-9]+|SMA|U\\.FL|MMCX|BNC|TEST)"
+
+harmonic_coupling:
+  enabled: true
+  max_harmonic_order: 3
+  max_edge_gap_mm: 3.0
+  min_parallel_length_mm: 2.0
+  reference_electrical_ratio: 0.25
+  minimum_frequency_mhz: 100.0
+
+impedance:
+  enabled: true
+  target_ohm: 50.0
+  tolerance_percent: 10.0
+  default_copper_thickness_mm: 0.035
+
+rf_high_current:
+  enabled: true
+  max_edge_gap_mm: 2.0
+  max_proximity_mm: 2.0
+  min_parallel_length_mm: 2.0
+  reference_parallel_length_mm: 20.0
+  reference_current_a: 2.0
+  reference_width_mil: 50.0
+
+rf_power_parallel:
+  enabled: true
+  max_edge_gap_mm: 3.0
+  min_parallel_length_mm: 2.0
+  reference_parallel_length_mm: 20.0
+  reference_width_mil: 40.0
+
+rf_port_ground:
+  enabled: true
+  ring_radius_mm: 3.0
+  ring_samples: 48
+  copper_search_radius_mm: 0.5
+  required_ground_distance_mm: 2.0
+  via_search_radius_mm: 3.0
+  required_ground_vias: 2.0
+
+test_point_clearance:
+  enabled: true
+  min_copper_clearance_mm: 0.5
+  min_test_pad_spacing_mm: 2.0
+  board_edge_margin_mm: 1.0
+
+ground_return:
+  enabled: true
+  sample_step_mm: 1.0
+  copper_search_radius_mm: 1.5
+  required_stitch_density_per_10mm: 2.0
+  stitch_search_radius_mm: 3.0
+
+port_isolation:
+  enabled: true
+  required_distance_mm: 10.0
+  min_parallel_length_mm: 3.0
+  max_edge_gap_mm: 2.0
+  reference_parallel_length_mm: 10.0
+
+probe_interference:
+  enabled: true
+  reference_pad_diameter_mm: 2.0
+  required_ground_distance_mm: 3.0
+  max_stub_length_mm: 6.0
+
+dfm_basic:
+  enabled: true
+  min_trace_width_mil: 4.0
+  max_trace_width_mil: 200.0
+  min_test_pad_diameter_mm: 0.5
+  max_test_pad_diameter_mm: 3.0
+  min_annular_ring_mm: 0.10
+  min_copper_to_edge_mm: 0.30
+
+scoring:
+  info_max: 19
+  low_max: 39
+  medium_max: 59
+  high_max: 79
+  critical_max: 100
+
+disclaimer: "本评估为辅助参考，不等同 SI/PI 仿真。本报告基于几何与网络规则的工程筛查，仅辅助评估，不能替代射频仿真或实验室测量。"
