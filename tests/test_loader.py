@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from rf_fixture_agent.domain.models import DesignSnapshot
+from rf_fixture_agent.eda.extractor import remap_snapshot_source
 from rf_fixture_agent.errors import (
     ProjectInvalidError,
     ProjectNotFoundError,
@@ -308,6 +309,27 @@ def test_loader_can_disable_source_isolation(tmp_path: Path, snapshot: DesignSna
 
     assert payload["meta"]["source_opened_via_copy"] is False
     assert extractor.calls[0][0] == str(entry)
+
+
+def test_remap_snapshot_source_replaces_temp_copy_metadata(tmp_path: Path, snapshot: DesignSnapshot):
+    """Reports must cite the user's project, not the deleted throwaway copy."""
+
+    entry = _write_project(tmp_path)
+    snapshot.extraction_meta = {
+        "project_file": str(tmp_path / "rf-loader-xxx" / "demo_project_rev" / entry.name),
+        "project_root": str(tmp_path / "rf-loader-xxx" / "demo_project_rev"),
+        "project_hash": "copy-hash",
+        "project_file_count": 2,
+    }
+
+    remapped = remap_snapshot_source(snapshot, entry)
+    meta = remapped.extraction_meta or {}
+
+    assert meta["project_file"] == str(entry)
+    assert meta["project_root"] == str(entry.parent)
+    assert meta["project_hash"] != "copy-hash"
+    assert meta["copy_project_hash"] == "copy-hash"
+    assert meta["opened_via_copy"] is True
 
 
 def test_loader_maps_no_pcb_error_to_project_invalid(tmp_path: Path):

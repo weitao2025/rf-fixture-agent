@@ -81,3 +81,38 @@ def extract_snapshot(
     return SnapshotExtractor(cli, js_dir).extract(
         session, project_file, include_drc=include_drc
     )
+
+
+def remap_snapshot_source(
+    snapshot: DesignSnapshot,
+    source_project: str | Path,
+) -> DesignSnapshot:
+    """Point snapshot metadata at the user's project, not the throwaway copy.
+
+    Read-only commands open a temporary copy because ``lceda-pro open``
+    rewrites the ``.eprj3`` entry.  The copy is deleted when the command
+    returns, so reports must keep the original path and hash while preserving
+    the copy hash as separate evidence.
+    """
+
+    source_entry = resolve_project_file(source_project)
+    source_root = project_root_of(source_entry)
+    source_hash = hash_tree(source_root)
+    meta = dict(snapshot.extraction_meta or {})
+    copy_hash = meta.get("project_hash")
+    copy_root = meta.get("project_root")
+    meta.update(
+        {
+            "project_file": str(source_entry),
+            "project_root": str(source_root),
+            "project_hash": source_hash["sha256"],
+            "project_file_count": source_hash["file_count"],
+            "opened_via_copy": True,
+        }
+    )
+    if copy_hash:
+        meta["copy_project_hash"] = copy_hash
+    if copy_root:
+        meta["copy_project_root"] = copy_root
+    snapshot.extraction_meta = meta
+    return snapshot

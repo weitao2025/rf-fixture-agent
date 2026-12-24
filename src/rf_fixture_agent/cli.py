@@ -11,6 +11,7 @@ from .assess.risk_assessor import RiskAssessor
 from .config import load_configs
 from .demo.fixture_builder import build_project, ensure_demo_project
 from .eda.cli import LcedaCli
+from .eda.extractor import remap_snapshot_source
 from .eda.session import LcedaSession
 from .errors import ParameterValidationError, RfAgentError
 from .execution import ExecutionOptions, RevisionExecutor
@@ -355,6 +356,7 @@ def _run_intent(args: argparse.Namespace) -> int:
             work_entry = copy_project(entry, tmp)
             with LcedaSession(agent.cli, work_entry) as session:
                 snapshot = agent.extractor.extract(session, work_entry, include_drc=False)
+        snapshot = remap_snapshot_source(snapshot, entry)
         project_file = str(entry)
     instruction = _instruction_from_args(args)
     parser = NaturalLanguageParser()
@@ -417,6 +419,7 @@ def _run_risk(args: argparse.Namespace) -> int:
         work_entry = copy_project(entry, tmp)
         with LcedaSession(agent.cli, work_entry) as session:
             snapshot = agent.extractor.extract(session, work_entry, include_drc=bool(args.with_drc))
+    snapshot = remap_snapshot_source(snapshot, entry)
     assessment = RiskAssessor(config).assess(
         snapshot,
         use_llm=False if args.no_llm else None,

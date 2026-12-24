@@ -13,7 +13,7 @@ from .assess.risk_assessor import RiskAssessor, finding_from_dict
 from .config import ConfigBundle
 from .domain.models import DesignSnapshot
 from .eda.cli import LcedaCli
-from .eda.extractor import SnapshotExtractor
+from .eda.extractor import SnapshotExtractor, remap_snapshot_source
 from .eda.session import LcedaSession
 from .eda.snapshot_diff import diff_snapshots
 from .errors import IntentError, RfAgentError
@@ -101,6 +101,7 @@ class RfFixtureAgent:
             work_entry = copy_project(entry, tmp)
             with LcedaSession(self.cli, work_entry) as session:
                 snapshot = self.extractor.extract(session, work_entry, include_drc=True)
+        snapshot = remap_snapshot_source(snapshot, entry)
         source_after = hash_tree(entry.parent)
         write_json(run_dir / "01_before" / "design_snapshot.json", snapshot.to_dict())
         evaluation = self.risk_assessor.evaluate_rules(snapshot)
