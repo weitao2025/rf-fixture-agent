@@ -23,6 +23,7 @@ from .report.builder import write_report
 from .report.csv_export import write_risk_csv
 from .report.generator import generate_report, load_snapshot_file
 from .utils.files import copy_project, write_json
+from .utils.textio import configure_standard_streams
 
 
 def _default_root() -> Path:
@@ -193,6 +194,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Encoding first: ``--help`` and every JSON payload go through stdout, and
+    # GBK bytes break any UTF-8 consumer even when the text itself is correct.
+    configure_standard_streams()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 
 # Ordered by trustworthiness.  UTF-8 must be tried before the CJK legacy
 # codecs because ``gb18030`` accepts almost any byte sequence and would
@@ -55,3 +57,26 @@ def decode_cli_bytes(payload: bytes | bytearray | None) -> tuple[str, str]:
     if bad_ratio <= _UTF8_REPLACEMENT_LIMIT:
         return fallback, "utf-8/replace"
     return raw.decode("latin-1"), "latin-1"
+
+
+def configure_standard_streams() -> None:
+    """Force UTF-8 on the CLI text streams before anything is printed.
+
+    On Chinese Windows a piped or redirected stdout uses the ANSI code page
+    (cp936/GBK).  ``print(json.dumps(..., ensure_ascii=False))`` then writes
+    GBK bytes, and every UTF-8 reader -- CI logs, PowerShell pipes, report
+    tooling -- sees mojibake even though the text itself is correct.
+
+    ``TextIOWrapper.reconfigure`` swaps the codec on the existing stream, so
+    shell redirection keeps working.  Streams without ``reconfigure`` (pytest
+    capture, ``io.StringIO``) are left untouched.
+    """
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            continue

@@ -58,7 +58,7 @@
 | `src/rf_fixture_agent/cli.py` | 命令行入口：`doctor`、`parse/load`、`intent`、`validate-inputs`、`build-demo`、`analyze`、`risk/assess`、`report`、`run`、`apply/execute`、`demo` | CLI JSON 输出 |
 | `orchestrator.py` | 编排完整流程、运行目录、失败处理、报告生成 | `RunResult`、`run_manifest.json` |
 | `eda/cli.py` | 封装 `lceda-pro` 子进程、JSON 解析、超时和错误映射 | CLI envelope |
-| `utils/textio.py` | 子进程字节输出编码探测：UTF-8 / GBK / UTF-16，修复日志中文乱码 | 解码文本与编码名 |
+| `utils/textio.py` | 子进程字节输出编码探测：UTF-8 / GBK / UTF-16；CLI stdio 重配为 UTF-8，修复日志中文乱码 | 解码文本与编码名 |
 | `eda/session.py` | 打开/关闭 headless 会话，确保会话销毁 | `LcedaSession` |
 | `eda/extractor.py` | 调用 `extract_snapshot.js`，补充工程哈希和 CLI 元数据 | `DesignSnapshot` |
 | `loader/` | 独立工程加载与解析：路径/入口校验、`format validate`、真实快照提取、mil/mm 与图层归一化 | 结构化 JSON（`schema_version=1.0.0`） |
@@ -274,7 +274,7 @@ EDA 会把同层铺铜优先级规范化为连续顺序。`pcb_PrimitivePour.cre
 
 ## 9. 测试矩阵
 
-- `pytest -q`：185 项单元测试通过、2 项真实 CLI 集成测试默认跳过；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、CLI 编码、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析（含源工程只读隔离与临时副本元数据回映）和执行模块。
+- `pytest -q`：188 项单元测试通过、2 项真实 CLI 集成测试默认跳过；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、CLI 子进程解码与标准输出 UTF-8、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析（含源工程只读隔离与临时副本元数据回映）和执行模块。
 - `python -m rf_fixture_agent doctor`：CLI 桥接可用性。
 - `python -m rf_fixture_agent analyze --project ...`：真实基线读取和报告生成。
 - `python -m rf_fixture_agent demo --keep`：GSM 谐波工装板四步连续改版。
