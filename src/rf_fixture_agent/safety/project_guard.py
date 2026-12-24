@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from ..eda.cli import LcedaCli
+from ..errors import ProjectValidationError, SaveVerificationError
+from ..utils.files import copy_project, hash_tree, new_run_id, read_json, resolve_project_file, write_json
+
+
+SOURCE_SUFFIXES = {".epcb2", ".esch2", ".epan2"}
+
+
+@dataclass
+class RunWorkspace:
+    run_id: str
+    run_dir: Path
+    source_entry: Path
+    source_root: Path
+    source_hash_before: dict[str, Any]
+    work_entry: Path
+    work_root: Path
+    work_hash_before: dict[str, Any]
+
+    def path(self, *parts: str) -> Path:
+        target = self.run_dir.joinpath(*parts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        return target
+
+
+def validate_project_sources(
+    entry_file: str | Path,
+    cli: LcedaCli,
+    *,
+    max_problems: int = 200,
+) -> list[dict[str, Any]]:
+    """Run ``format validate`` on every source document in a folder project."""
+
+    entry = resolve_project_file(entry_file)
+    results: list[dict[str, Any]] = []
+    for path in sorted(entry.parent.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in SOURCE_SUFFIXES:
+            continue
+        strict = cli.validate_file(path, lenient=False, max_problems=max_problems)
+        strict_value = strict.get("value") or {}
+        summary = strict_value.get("summary") or {}
+        errors = int(summary.get("error") or 0)
+        record = {
+            "file": str(path),
+            "strict": {
+                "ok": bool(strict_value.get("ok")),
+                "summary": summary,
+                "problems": (strict_value.get("problems") or [])[:20],
+            },
+            "lenient_used": False,
+        }
+        if errors:
+            lenient = cli.validate_file(path, lenient=True, max_problems=max_problems)
+            lenient_value = lenient.get("value") or {}
+            lenient_summary = lenient_value.get("summary") or {}
+            record["lenient_used"] = True
+            record["lenient"] = {
+                "ok": bool(lenient_value.get("ok")),
+                "summary": lenient_summary,
+                "problems": (lenient_value.get("problems") or [])[:20],
+            }
+            if int(lenient_summary.get("error") or 0) > 0 or not lenient_value.get("ok", False):
+                raise ProjectValidationError(
+                    f"工程源文件格式校验失败: {path}",
+                    details=record,
+                )
+            record["legacy_compatibility"] = True
+        results.append(record)
+    if not results:
+        raise ProjectValidationError(
+            f"工程中未找到可校验的 PCB/原理图/面板源文件: {entry.parent}"
+        )
+    return results
+
+
+def create_run_workspace(source_entry: str | Path, work_root: str | Path) -> RunWorkspace:
+    entry = resolve_project_file(source_entry)
+    root = entry.parent
+    source_hash = hash_tree(root)
+    run_id = new_run_id()
+    run_dir = Path(work_root).resolve() / run_id
+    for sub in ("00_input", "01_before", "02_plan", "03_after", "04_report", "work"):
+        (run_dir / sub).mkdir(parents=True, exist_ok=True)
+    write_json(run_dir / "00_input" / "source_hash.json", source_hash)
+    work_entry = copy_project(entry, run_dir / "work", suffix="_rev")
+    work_hash = hash_tree(work_entry.parent)
+    return RunWorkspace(
+        run_id=run_id,
+        run_dir=run_dir,
+        source_entry=entry,
+        source_root=root,
+        source_hash_before=source_hash,
+        work_entry=work_entry,
+        work_root=work_entry.parent,
+        work_hash_before=work_hash,
+    )
+
+
+def assert_source_unchanged(workspace: RunWorkspace) -> dict[str, Any]:
+    current = hash_tree(workspace.source_root)
+    if current["sha256"] != workspace.source_hash_before["sha256"]:
+        raise SaveVerificationError(
+            "原始工程在运行期间发生变化，已中止发布",
+            details={
+                "before": workspace.source_hash_before["sha256"],
+                "after": current["sha256"],
+                "source": str(workspace.source_root),
+            },
+        )
+    return current
+
+
+def verify_work_copy_changed(workspace: RunWorkspace) -> dict[str, Any]:
+    current = hash_tree(workspace.work_root)
+    if current["sha256"] == workspace.work_hash_before["sha256"]:
+        raise SaveVerificationError(
+            "保存后工作副本哈希未变化，CLI save 未真正落盘",
+            details={
+                "before": workspace.work_hash_before["sha256"],
+                "after": current["sha256"],
+                "work": str(workspace.work_root),
+            },
+        )
+    write_json(workspace.path("03_after", "work_hash_after.json"), current)
+    return current
+
+
+def load_manifest(workspace: RunWorkspace) -> dict[str, Any]:
+    return read_json(workspace.run_dir / "run_manifest.json", default={}) or {}
