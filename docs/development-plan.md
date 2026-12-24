@@ -48,6 +48,8 @@ python -X utf8 -m pytest -q tests\test_loader.py::test_real_cli_loads_demo_proje
 
 ## 4. 远程仓库初始化（已完成，仅作历史记录）
 
-仓库 `https://github.com/weitao2025/rf-fixture-agent` 已初始化并包含上表 1–17 条提交，**不要重复执行本段命令**。首个提交的真实信息为 `chore: initialize repository with MIT license and dependencies`，可用 `git log --oneline --reverse | Select-Object -First 1` 核对。
+仓库 `https://github.com/weitao2025/rf-fixture-agent` 已初始化，**不要重复执行本段命令**。首个提交的真实信息为 `chore: initialize repository with MIT license and dependencies`，可用 `git log --oneline --reverse | Select-Object -First 1` 核对。
+
+表中条目与提交并非一一对应：1–11 条各对应一次提交，12–16 条合并为 `e1390dc` 一次提交，17 条为 `1ce6873`，之后还有文档同步提交。以 `git rev-list --count HEAD` 的实际数量为准。
 
 后续按上表逐项提交，保证每条提交都能在本地重放并通过对应验证命令。
