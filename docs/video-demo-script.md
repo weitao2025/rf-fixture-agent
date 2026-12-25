@@ -67,6 +67,7 @@ python -X utf8 -m rf_fixture_agent --root . risk `
   --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
   --output runs\video\01_baseline_risk.json `
   --html runs\video\01_baseline_risk.html `
+  --csv runs\video\01_baseline_risk.csv `
   --no-llm
 ```
 
@@ -79,7 +80,8 @@ python -X utf8 -m rf_fixture_agent --root . risk `
 - `summary.data_complete = true`；
 - JSON 中每条 `risk_list` 都有 `coordinates`、`severity`、`reason`、`recommendation`、`basis_label`、`uncertainty`、`cost_assessment`；
 - `summary.rule_conflicts` 单独列出规则冲突，不静默取舍；
-- 生成 `runs/video/01_baseline_risk.html`。
+- 生成 `runs/video/01_baseline_risk.html`；
+- 生成 `runs/video/01_baseline_risk.csv`：16 列、`utf-8-sig` 编码，Excel 直接打开中文不乱码，便于测试工程师筛选与归档。
 
 **画面切换**：打开 HTML，指出板图上的编号圆环与右侧风险表行对应。
 
@@ -280,6 +282,7 @@ python -X utf8 -m pytest -q
 ```text
 runs/video/01_baseline_risk.json
 runs/video/01_baseline_risk.html
+runs/video/01_baseline_risk.csv
 runs/video/08_final_report.html
 runs/<final_run>/03_after/change_log.json
 runs/<final_run>/03_after/risk_assessment.json
