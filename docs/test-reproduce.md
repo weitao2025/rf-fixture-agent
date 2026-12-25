@@ -89,6 +89,24 @@ python -m rf_fixture_agent --root . run `
 - `03_after/change_log.json` 是真实前后快照差分，不是脚本返回值；
 - 原始 `sample/` 工程目录哈希不变。
 
+### 4.4 风险 CSV 导出验证
+
+```powershell
+python -m rf_fixture_agent --root . risk `
+  --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
+  --output runs\sample_risk.json --csv runs\sample_risk.csv --no-llm
+
+python -m rf_fixture_agent --root . export-risk-csv `
+  --risks runs\sample_risk.json --output runs\sample_risk_from_json.csv
+```
+
+通过条件：
+
+- 两个 CSV 的 `rows` 与 `risk_list` 条数一致；
+- 文件首三字节为 `EF BB BF`（`utf-8-sig`），Excel 直接打开中文不乱码；
+- 列头为 16 列，包含 `rule_id`、`severity`、`coordinates_mil`、`recommendation`；
+- `export-risk-csv` 不读取工程，只依赖已有风险 JSON。
+
 ## 5. GUI 复现
 
 ```powershell
