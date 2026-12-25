@@ -271,7 +271,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`189 passed, 2 skipped`；真实 CLI 集成测试 `2 passed`（本机实测 80–86 秒，随 `lceda-pro` 启动耗时波动）。
+当前本机验证结果：`189 passed, 2 skipped`；真实 CLI 集成测试 `2 passed`（本机实测 80–86 秒；机器被其它 `lceda-pro` 实例占用时曾达 158 秒，耗时随 `lceda-pro` 启动与 CPU 争用波动）。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 
