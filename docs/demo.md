@@ -59,7 +59,7 @@ python -m rf_fixture_agent --root . analyze --project sample\gsm_harmonic_fixtur
 观察：
 
 - `01_before/design_snapshot.json` 中的网络、焊盘、走线、覆铜和 DRC 数据；
-- `01_before/baseline_risks.json` 中的十类规则风险命中；
+- `01_before/baseline_risks.json` 中的十一条规则风险命中；
 - 基线报告里的真实工程哈希、CLI 版本和风险坐标。
 
 ### 步骤 0.1：只输出风险列表
@@ -67,7 +67,7 @@ python -m rf_fixture_agent --root . analyze --project sample\gsm_harmonic_fixtur
 ```powershell
 python -m rf_fixture_agent --root . risk `
   --project sample\gsm_harmonic_fixture\gsm_harmonic_fixture.eprj3 `
-  --output runs\risk_demo.json --no-llm
+  --output runs\risk_demo.json --csv runs\risk_demo.csv --no-llm
 ```
 
 期望：
@@ -77,6 +77,13 @@ python -m rf_fixture_agent --root . risk `
 - `summary.core_rules_executed=true`，且四条核心规则均出现在 `core_rule_status`；
 - `summary.data_complete=true` 且 `summary.data_gap_count=0`（完整演示工程）；
 - `llm_advisory` 为 `null`（`--no-llm`），可用于固定规则离线复现。
+
+`--csv` 会同时写出 `runs\risk_demo.csv`：16 列（`rule_id`、`severity`、`coordinates_mil`、`recommendation` 等），编码为 `utf-8-sig`，Excel 直接打开中文不乱码；也可对已有风险 JSON 单独导出：
+
+```powershell
+python -m rf_fixture_agent --root . export-risk-csv `
+  --risks runs\risk_demo.json --output runs\risk_demo.csv
+```
 
 如需同时生成 HTML：
 
