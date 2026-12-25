@@ -267,7 +267,8 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                 copper_thickness,
             )
             target_width_text = (
-                f"；按同一阶模型反算目标宽度约 {target_width / 0.0254:.1f} mil（需用场求解器复核）"
+                f"；按同一阶模型反算目标宽度约 {target_width / 0.0254:.1f} mil"
+                "（如需更高置信度，可用场求解器复核，属后续落地验证）"
                 if target_width
                 else ""
             )
@@ -306,7 +307,8 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                     ),
                     recommendation=(
                         f"按当前叠层调整 RF 线宽到目标阻抗附近{target_width_text}；"
-                        "并用 HFSS/ADS/CST 或 TDR 对连接器 launch、过孔和实际蚀刻做复核。"
+                        "如需更高置信度，可用场求解器（HFSS/ADS/CST）或 TDR 对连接器 launch、"
+                        "过孔和实际蚀刻做复核；该复核属后续落地验证，不在本工具交付范围。"
                     ),
                     confidence="A" if stackup_is_usable(snapshot) else "B",
                 )

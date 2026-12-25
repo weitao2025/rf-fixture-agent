@@ -139,7 +139,8 @@ def _width_step_findings(
                 ),
                 recommendation=(
                     "采用阶梯阻抗过渡、锥形过渡或多段线宽渐变，避免突变处产生反射；"
-                    "过渡段长度与形状需用 HFSS/ADS/CST 或 TDR 复核。"
+                    "过渡段长度与形状如需更高置信度，可在后续落地验证阶段用"
+                    "场求解器（HFSS/ADS/CST）或 TDR 复核。"
                 ),
                 confidence="A",
             )

@@ -97,7 +97,8 @@ class SettingsDialog(QDialog):
         llm_layout.addRow("请求超时：", self.timeout_spin)
         note = QLabel(
             "提示：LLM 仅做辅助几何推理，固定规则仍是主评估；"
-            "所有 AI 结论必须由工程师复核，不能替代 HFSS/ADS/CST 或实测。"
+            "所有 AI 结论必须由工程师复核，不能替代 HFSS/ADS/CST 或实测；"
+            "仿真/实测属于后续落地验证，不是本工具运行前提。"
         )
         note.setWordWrap(True)
         note.setStyleSheet("color: #666666;")

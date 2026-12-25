@@ -173,7 +173,7 @@ def build_html(
         data_gaps=data_gaps,
         llm_advisory=llm_advisory,
         disclaimer=rules.get("disclaimer")
-        or "本评估为辅助参考，不等同 SI/PI 仿真。仅辅助评估，不能替代射频仿真或实验室测量。",
+        or "本评估为辅助参考，不等同 SI/PI 仿真。仅辅助评估，不能替代射频仿真或实验室测量。仿真与 TDR 实测属于后续落地验证环节，不属于当前交付范围。",
         rule_version=str(manifest.get("rule_version", "rules-v1")),
     )
 
