@@ -170,4 +170,4 @@ python -X utf8 -c "from PySide6.QtWidgets import QApplication; from rf_fixture_g
 
 ## 9. 边界
 
-GUI 只是外壳，不会绕过核心 CLI 的安全门禁。所有修改都在 `runs/<run_id>/work/` 副本中进行；原始 `.eprj3` 不被修改。规则评估仅辅助工程筛查，不能替代 HFSS/ADS/CST 仿真或实验室实测。
+GUI 只是外壳，不会绕过核心 CLI 的安全门禁。所有修改都在 `runs/<run_id>/work/` 副本中进行；原始 `.eprj3` 不被修改。规则评估是前置设计自查，不能替代 HFSS/ADS/CST 仿真或实验室实测；仿真/实测属于后续落地验证，不属于当前交付范围，也不是运行前提。

@@ -30,6 +30,8 @@ python -X utf8 -m rf_fixture_agent --root . build-demo --overwrite
 - `build-demo` 返回演示工程路径；
 - 终端编码为 UTF-8，文件树中能看到 `sample/gsm_harmonic_fixture/`。
 
+全流程只依赖 `.eprj3` 与本机 `lceda-pro`，不需要 HFSS/ADS/CST 或 TDR 仪器。
+
 建议录屏布局：
 
 - 左侧终端：执行命令；
@@ -293,6 +295,7 @@ runs/<final_run>/03_after/risk_assessment.json
 ```text
 本评估为辅助参考，不等同 SI/PI 仿真。
 仅辅助评估，不能替代射频仿真或实验室测量。
+本工具为前置设计自查；仿真与 TDR 实测属后续落地验证，不在当前交付范围。
 ```
 
 ## 5. 时间不够时的 3 分钟快速版
