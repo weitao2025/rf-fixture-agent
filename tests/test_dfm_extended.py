@@ -172,3 +172,44 @@ def test_dfm_wide_trace_is_advisory_and_aggregated(config):
     assert len(findings) == 1
     assert findings[0].metrics["count"] == 2
     assert findings[0].severity in {"LOW", "MEDIUM"}
+
+
+def test_dfm_pad_edge_uses_true_extent_for_elongated_and_rotated_pads(config):
+    snapshot = make_snapshot()
+    snapshot.pours = []
+    snapshot.lines = []
+    snapshot.arcs = []
+    snapshot.vias = []
+    snapshot.pads = [
+        # Board bbox is 0..4000 x 0..2500 mil (101.6 x 63.5 mm).  40 mil = 1.016 mm.
+        # Elongated pad: long side is vertical, so the right-edge gap is
+        # 101.6 - 100.33 - 0.508 = 0.762 mm (not 0.0 mm from a max-side radius).
+        _pad("P_LONG", "GND", 3950, 1250, width=40, height=100),
+        # Same pad rotated 90 deg: its long side now lies along x, so the
+        # extent is 50 mil and the right-edge gap becomes 1.27 - 1.27 = 0.0 mm.
+        _pad("P_ROT", "GND", 3950, 1000, width=40, height=100) | {"rotation": 90},
+    ]
+    findings = [
+        item
+        for item in dfm_basic.evaluate(snapshot, config)
+        if "edge_margin_mm" in item.metrics
+    ]
+    flagged = {item.primitive_ids[0] for item in findings}
+    assert "P_LONG" not in flagged
+    assert "P_ROT" in flagged
+    worst = next(item for item in findings if item.primitive_ids[0] == "P_ROT")
+    assert worst.metrics["edge_margin_mm"] == 0.0
+
+
+def test_default_rf_regex_ignores_uart_and_can_nets(config):
+    from rf_fixture_agent.rules.base import nets_by_role
+
+    snapshot = make_snapshot()
+    names = [
+        "RXD", "TXD", "CAN_TX", "CAN_RX", "LED_RX", "LED_TX", "RX_A", "TX_A",
+        "GSM_TX", "RF_IN", "ANT1", "PA_OUT",
+    ]
+    snapshot.nets = [{"name": name} for name in names]
+    rf_nets = set(nets_by_role(snapshot, config.board_profile, config.rules, "rf"))
+    assert {"GSM_TX", "RF_IN", "ANT1"} <= rf_nets
+    assert not ({"RXD", "TXD", "CAN_TX", "CAN_RX", "LED_RX", "LED_TX", "RX_A", "TX_A"} & rf_nets)

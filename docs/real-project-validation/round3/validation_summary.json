@@ -1,0 +1,125 @@
+{
+  "iso_can_f072": {
+    "source": "https://github.com/lizhixiaowangzi-ops/iso-can-f072 (MIT)",
+    "board_bbox_mm": {
+      "min_x": -0.945,
+      "min_y": 0.0,
+      "max_x": 59.0,
+      "max_y": 29.0,
+      "width": 59.945,
+      "height": 29.0
+    },
+    "snapshot_counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 34,
+      "components": 54,
+      "pads": 194,
+      "tracks": 323,
+      "track_lines": 323,
+      "track_arcs": 0,
+      "polylines": 33,
+      "pours": 4,
+      "vias": 45
+    },
+    "project_own_verification": {
+      "parts": 54,
+      "pads": 194,
+      "tracks": 323,
+      "vias": 45,
+      "drcPass": true,
+      "schematicPadNetMatch": true
+    },
+    "counts_match_project_verification": {
+      "components": true,
+      "pads": true,
+      "tracks": true,
+      "vias": true
+    },
+    "risk_after_fixes": {
+      "findings": 0,
+      "data_complete": true
+    },
+    "risk_before_fixes": {
+      "findings": 12,
+      "by_rule": {
+        "impedance_50ohm": 5,
+        "ground_return_continuity": 4,
+        "impedance_discontinuity": 2,
+        "dfm_basic": 1
+      },
+      "root_causes": [
+        "rf_regex matched UART/CAN nets RXD/TXD/RX_A/TX_A",
+        "pad-to-edge used max-side radius on an elongated pad"
+      ]
+    }
+  },
+  "rei_00_pcb_art": {
+    "source": "https://github.com/daiz95526-lang/rei-00-pcb-art (no LICENSE file; read-only validation, artifacts not redistributed)",
+    "board_bbox_mm": {
+      "min_x": -14.605,
+      "min_y": -79.379,
+      "max_x": 50.395,
+      "max_y": 15.621,
+      "width": 65.0,
+      "height": 95.0
+    },
+    "snapshot_counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 0,
+      "components": 1,
+      "pads": 0,
+      "tracks": 0,
+      "track_lines": 0,
+      "track_arcs": 0,
+      "polylines": 1,
+      "pours": 0,
+      "vias": 0
+    },
+    "risk": {
+      "findings": 0,
+      "data_complete": false,
+      "core_rules_executed": false,
+      "data_gap_codes": [
+        "MISSING_NETS",
+        "MISSING_PADS",
+        "MISSING_GROUND_NET"
+      ]
+    },
+    "note": "Copper artwork is stored as IMAGE primitives (26 images); the vector extractor reports 0 nets/pads/tracks/pours and the tool flags data gaps instead of claiming zero risk."
+  },
+  "round2_regression": {
+    "H610": {
+      "total": 410,
+      "by_rule": {
+        "dfm_basic": 3,
+        "test_port_isolation": 407
+      },
+      "dfm": [
+        "11 个通孔焊盘最小环宽低于 DFM 最小 0.10 mm（最差为焊盘 G2，环宽约 -0.622 mm）。",
+        "16 个过孔钻孔直径低于 DFM 最小 0.20 mm（最小约 0.15 mm，过孔 e53039）。",
+        "1177 条走线宽度 3.5 mil，低于 DFM 最小线宽 4.0 mil（示例 e529）。"
+      ]
+    },
+    "RA6E2": {
+      "total": 0,
+      "by_rule": {},
+      "dfm": []
+    },
+    "X86-PC": {
+      "total": 480,
+      "by_rule": {
+        "dfm_basic": 5,
+        "test_port_isolation": 475
+      },
+      "dfm": [
+        "9 个通孔焊盘最小环宽低于 DFM 最小 0.10 mm（最差为焊盘 1，环宽约 -0.000 mm）。",
+        "29 条走线宽度 3.0 mil，低于 DFM 最小线宽 4.0 mil（示例 d68e143391fc9f11）。",
+        "41 条走线宽度 3.2 mil，低于 DFM 最小线宽 4.0 mil（示例 9678c966ec9092ef）。",
+        "11142 条走线宽度 3.5 mil，低于 DFM 最小线宽 4.0 mil（示例 1d55a7cbab51bd73）。",
+        "6 条走线宽度 393.7 mil，高于 DFM 最大线宽 200.0 mil（示例 2f8ae9a36d9562cf）。"
+      ]
+    }
+  }
+}

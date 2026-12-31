@@ -339,7 +339,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`273 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义）。
+当前本机验证结果：`275 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义、矩形/旋转焊盘真实轴向边距）、射频网络命名正则（不再把 UART/CAN 的 TX/RX 当射频网）。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 
@@ -371,6 +371,14 @@ python -X utf8 -m pytest -q tests\test_fct_probe_fixture.py::test_real_cli_fct_c
 - 补齐漏掉的 DFM 检查：走线/圆弧/过孔到板边净距（原先只查焊盘）、最小过孔钻孔（默认 0.20 mm）、PTH 通孔焊盘环宽（默认 0.10 mm，支持槽孔方向判定并排除 NPTH 安装孔）；线宽/孔类发现按宽度或类别聚合，避免高密度板刷屏；
 - 修正 `add_isolation_copper` 的 y 坐标偏移（原先按底边生成，实际铜皮整体下偏一个铜皮宽度）并同步校验器与测试。
 - 实测 DFM 结果：RA6E2 0 条；H610 3 条聚合发现（1177 条 3.5 mil 细线、11 个槽孔/通孔焊盘环宽不足（最差 −0.622 mm）、16 个 0.15 mm 微孔钻孔）；X86-PC 与官方 4 层板结果见验证文档；板边净距在上述四块板上均满足 0.30 mm 默认阈值。
+
+### 9.3 通用数字板与图形铜箔边界（第三轮）
+
+选取 MIT 许可的真实完整硬件项目 [`lizhixiaowangzi-ops/iso-can-f072`](https://github.com/lizhixiaowangzi-ops/iso-can-f072)（STM32F072 USB 转隔离 CAN 模块，2 层 59.945×29.0 mm），以及 [`daiz95526-lang/rei-00-pcb-art`](https://github.com/daiz95526-lang/rei-00-pcb-art) 的 REI-00 艺术板（65×95 mm，铜箔为 `IMAGE` 图形图元），详见 [docs/real-project-validation-round3.md](docs/real-project-validation-round3.md)。要点：
+
+- ISO CAN F072：`parse` 得到 54 器件 / 194 焊盘 / 323 走线 / 45 过孔，与项目自带 `docs/verification/pcb-native.json` 的独立清点完全一致；`risk` 修复前 12 条（9 CRITICAL）全部是误报，修复后 **0 条**、数据完整；
+- 修复两个真实误报来源：① 默认 `rf_regex` 去掉 `^TX|^RX`（UART/CAN/LED 的 `RXD/TXD/RX_A/TX_A` 等不再被当射频网；H610 风险数由 412 降为 410，DFM 3 条不变）；② `dfm_basic` 焊盘到板边净距改为按 `width/height` 与旋转计算真实轴向延伸（长条焊盘不再把 1.02 mm 真实净距算成 0.25 mm）；
+- REI-00 艺术板：板框 65.0×95.0 mm 正确；因铜箔是位图图元，快照如实给出 0 网络/0 焊盘并标记 `MISSING_NETS`/`MISSING_PADS`/`MISSING_GROUND_NET`（`data_complete=false`），不会误报"无风险"。
 
 ## 10. 安全与边界
 

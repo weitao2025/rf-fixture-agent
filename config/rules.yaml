@@ -5,7 +5,7 @@ geometry:
 
 net_classes:
   ground_regex: "^(GND|AGND|PGND|DGND|EARTH|SHIELD)$"
-  rf_regex: "(?i)(^RF|RF_|^ANT|^GSM|^DCS|^PCS|^TX|^RX|^PA_|^LNA|^SMA|^CMW|^DUT)"
+  rf_regex: "(?i)(^RF|RF_|^ANT|^GSM|^DCS|^PCS|^PA_|^LNA|^SMA|^CMW|^DUT)"
   power_regex: "(?i)(^VCC|^VDD|^PWR|^PWR_|^\\+?5V|^\\+?12V)"
   high_current_regex: "(?i)(^VBAT|^VIN|^VBUS|^BAT|^VCC|^VDD|^PWR|^\\+?5V|^\\+?12V)"
   test_port_regex: "(?i)(^J[0-9]+|^TP[0-9]+|SMA|U\\.FL|MMCX|BNC|TEST)"

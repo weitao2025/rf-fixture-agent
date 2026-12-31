@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..domain.models import DesignSnapshot, RiskFinding
@@ -172,10 +173,23 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                 )
             )
         if bbox:
-            radius_mm = diameter_mm / 2.0
+            # Use the pad's actual extent per axis instead of a radius from its
+            # longest side: an elongated pad near an edge otherwise reports a
+            # margin far smaller than the real copper gap (e.g. 1.02 mm -> 0.25 mm).
+            width_mm_pad = float(pad.get("width") or 0) * 0.0254
+            height_mm_pad = float(pad.get("height") or 0) * 0.0254
+            angle = math.radians(float(pad.get("rotation") or 0.0))
+            cos_a, sin_a = abs(math.cos(angle)), abs(math.sin(angle))
+            half_x = (width_mm_pad * cos_a + height_mm_pad * sin_a) / 2.0
+            half_y = (width_mm_pad * sin_a + height_mm_pad * cos_a) / 2.0
             x_mm = mil_to_mm(float(pad.get("x") or 0))
             y_mm = mil_to_mm(float(pad.get("y") or 0))
-            edge_distance = min(x_mm - bbox[0], bbox[2] - x_mm, y_mm - bbox[1], bbox[3] - y_mm) - radius_mm
+            edge_distance = min(
+                x_mm - bbox[0] - half_x,
+                bbox[2] - x_mm - half_x,
+                y_mm - bbox[1] - half_y,
+                bbox[3] - y_mm - half_y,
+            )
             if edge_distance < min_edge:
                 score = 55.0 + clamp01((min_edge - edge_distance) / max(min_edge, 1e-9)) * 45.0
                 findings.append(
