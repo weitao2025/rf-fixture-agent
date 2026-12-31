@@ -260,7 +260,38 @@ try {
           property.endX = num(update.x, 'line.endX');
           property.endY = num(update.y, 'line.endY');
         }
-        const modifiedLine = await eda.pcb_PrimitiveLine.modify(String(update.id), property);
+        // A previous width change may split/renumber the connected track.
+        // Resolve the real primitive again by net, layer and the old pad/pin
+        // endpoint, then apply the endpoint update.
+        const allLines = (await eda.pcb_PrimitiveLine.getAll()) || [];
+        let targetLine = allLines.find(
+          item => String(item.getState_PrimitiveId()) === String(update.id)
+        );
+        if (!targetLine) {
+          const net = String(update.net || '');
+          const layer = Number(update.layer);
+          const oldX = Number(update.old_x);
+          const oldY = Number(update.old_y);
+          if (net && Number.isFinite(layer) && Number.isFinite(oldX) && Number.isFinite(oldY)) {
+            targetLine = allLines.find(item => {
+              if (String(item.getState_Net()) !== net) return false;
+              if (Number(item.getState_Layer()) !== layer) return false;
+              const sx = Number(item.getState_StartX());
+              const sy = Number(item.getState_StartY());
+              const ex = Number(item.getState_EndX());
+              const ey = Number(item.getState_EndY());
+              return (
+                Math.hypot(sx - oldX, sy - oldY) <= 1.0 ||
+                Math.hypot(ex - oldX, ey - oldY) <= 1.0
+              );
+            });
+          }
+        }
+        if (!targetLine) throw new Error('LINE_READBACK_MISSING:' + update.id);
+        const modifiedLine = await eda.pcb_PrimitiveLine.modify(
+          String(targetLine.getState_PrimitiveId()),
+          property
+        );
         if (!modifiedLine) throw new Error('LINE_READBACK_MISSING:' + update.id);
         lineUpdates.push({
           id: String(modifiedLine.getState_PrimitiveId()),

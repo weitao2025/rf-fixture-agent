@@ -148,6 +148,8 @@ class RfFixtureAgent:
             summary={
                 "findings": len(evaluation["findings"]),
                 "drc_total": (snapshot.drc or {}).get("totalCount"),
+                "highest_severity": assessment.summary.get("highest_severity"),
+                "highest_score": assessment.summary.get("highest_score"),
                 "rule_conflict_count": assessment.summary.get("rule_conflict_count", 0),
                 "basis_counts": assessment.summary.get("basis_counts"),
             },
@@ -285,6 +287,7 @@ class RfFixtureAgent:
                     "drc_before": (before.drc or {}).get("totalCount"),
                     "drc_after": (after.drc or {}).get("totalCount"),
                     "highest_severity": assessment.summary.get("highest_severity"),
+                    "highest_score": assessment.summary.get("highest_score"),
                     "rule_conflict_count": assessment.summary.get("rule_conflict_count", 0),
                     "basis_counts": assessment.summary.get("basis_counts"),
                 },

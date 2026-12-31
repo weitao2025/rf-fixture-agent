@@ -4,12 +4,20 @@ import argparse
 import json
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
+from .assess.ai_stream import DISCLAIMER as AI_DISCLAIMER
+from .assess.ai_stream import check_model, review_events
 from .assess.risk_assessor import RiskAssessor
 from .config import load_configs
-from .demo.fixture_builder import build_project, ensure_demo_project
+from .demo.fixture_builder import (
+    build_fct_project,
+    build_project,
+    ensure_demo_project,
+    ensure_fct_demo_project,
+)
 from .eda.cli import LcedaCli
 from .eda.extractor import remap_snapshot_source
 from .eda.session import LcedaSession
@@ -27,9 +35,25 @@ from .utils.textio import configure_standard_streams
 
 
 def _default_root() -> Path:
-    candidate = Path(__file__).resolve().parents[2]
-    if (candidate / "config" / "app.yaml").exists():
-        return candidate
+    """Locate the directory containing ``config/app.yaml``.
+
+    PyInstaller ``--onefile`` extracts bundled data into ``sys._MEIPASS``.
+    The frozen CLI must therefore check that directory before falling back to
+    the source-tree path or the current working directory.  Without this the
+    CLI reports CONFIG_ERROR when launched from any non-project folder.
+    """
+
+    candidates: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(str(meipass)))
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent)
+    candidates.append(Path(__file__).resolve().parents[2])
+    candidates.append(Path.cwd())
+    for candidate in candidates:
+        if (candidate / "config" / "app.yaml").is_file():
+            return candidate
     return Path.cwd()
 
 
@@ -39,7 +63,11 @@ def _print(value: Any) -> None:
 
 def _agent(args: argparse.Namespace) -> RfFixtureAgent:
     root = Path(args.root).resolve() if args.root else _default_root()
-    return RfFixtureAgent(load_configs(root))
+    config = load_configs(root)
+    project = getattr(args, "project", None)
+    if project:
+        config = config.for_project(project)
+    return RfFixtureAgent(config)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -133,6 +161,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     export_csv.add_argument("--output", required=True, help="CSV 输出路径")
 
+    ai_analyze = sub.add_parser(
+        "ai-analyze",
+        help="流式 AI 风险解读：只读加载工程，运行固定规则筛查，并以 NDJSON 流实时输出 AI 解读",
+    )
+    ai_analyze.add_argument("--project", required=True, help=".eprj3 入口文件或目录")
+    ai_analyze.add_argument("--question", default=None, help="可选：向 AI 追问的问题")
+    ai_analyze.add_argument(
+        "--question-file",
+        default=None,
+        help="UTF-8 问题文件；与 --question 二选一，推荐 GUI/自动化使用",
+    )
+    ai_analyze.add_argument(
+        "--previous-file",
+        default=None,
+        help="可选：上一轮 AI 解读文本（UTF-8），用于追问上下文",
+    )
+    ai_analyze.add_argument(
+        "--with-drc",
+        action="store_true",
+        help="同时读取 DRC（较慢；AI 解读本身不依赖 DRC）",
+    )
+
+    ai_check = sub.add_parser(
+        "ai-check",
+        help="检查大模型配置并发起一次最小请求，验证 Base URL、模型与 API Key",
+    )
+
     inputs = sub.add_parser(
         "validate-inputs",
         help="校验 BOM/点位/Gerber 辅助输入与 .eprj3 解析快照的一致性（只读）",
@@ -190,6 +245,21 @@ def build_parser() -> argparse.ArgumentParser:
     build = sub.add_parser("build-demo", help="只生成 GSM 谐波工装演示 .eprj3")
     build.add_argument("--output", default=None, help="输出目录，默认 sample/")
     build.add_argument("--overwrite", action="store_true")
+
+    build_fct = sub.add_parser(
+        "build-fct-demo",
+        help="只生成四层 FCT 射频探针工装样例 .eprj3",
+    )
+    build_fct.add_argument("--output", default=None, help="输出目录，默认 sample/")
+    build_fct.add_argument("--overwrite", action="store_true")
+
+    demo_fct = sub.add_parser(
+        "demo-fct",
+        help="构建四层 FCT 射频工装样例并执行文档中的组合自然语言改版",
+    )
+    demo_fct.add_argument("--examples-root", default=None, help="演示工程目录，默认 sample/")
+    demo_fct.add_argument("--run-root", default=None, help="运行输出目录，默认 runs/")
+    demo_fct.add_argument("--keep", action="store_true", help="复用已有演示工程")
     return parser
 
 
@@ -209,6 +279,11 @@ def main(argv: list[str] | None = None) -> int:
             entry = build_project(root, overwrite=args.overwrite)
             _print({"status": "ok", "project": str(entry)})
             return 0
+        if args.command == "build-fct-demo":
+            root = Path(args.output).resolve() if args.output else _default_root() / "sample"
+            entry = build_fct_project(root, overwrite=args.overwrite)
+            _print({"status": "ok", "project": str(entry)})
+            return 0
         if args.command in {"parse", "load"}:
             return _run_parse(args)
         if args.command == "intent":
@@ -222,6 +297,10 @@ def main(argv: list[str] | None = None) -> int:
             return _run_risk(args)
         if args.command in {"export-risk-csv", "export-csv"}:
             return _run_export_risk_csv(args)
+        if args.command == "ai-analyze":
+            return _run_ai_analyze(args)
+        if args.command == "ai-check":
+            return _run_ai_check(args)
         if args.command == "report":
             return _run_report(args)
         if args.command == "validate-inputs":
@@ -241,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_apply(args)
         if args.command == "demo":
             return _run_demo(args)
+        if args.command == "demo-fct":
+            return _run_demo_fct(args)
         raise SystemExit(f"未知命令: {args.command}")
     except RfAgentError as exc:
         _print({"status": "error", "error": exc.to_dict()})
@@ -352,6 +433,7 @@ def _run_intent(args: argparse.Namespace) -> int:
     if args.project:
         entry = ProjectLoader.resolve_entry(args.project)
         ProjectLoader.inspect_entry(entry)
+        config = config.for_project(entry)
         agent = RfFixtureAgent(config)
         # Never open the user's source project for an inspection command:
         # some EDA builds update entry metadata on open.  Use a throwaway copy
@@ -416,7 +498,7 @@ def _run_risk(args: argparse.Namespace) -> int:
     entry = ProjectLoader.resolve_entry(args.project)
     ProjectLoader.inspect_entry(entry)
     root = Path(args.root).resolve() if args.root else _default_root()
-    config = load_configs(root)
+    config = load_configs(root).for_project(entry)
     agent = RfFixtureAgent(config)
     # Read a throwaway copy so the source .eprj3 and its metadata stay untouched.
     with tempfile.TemporaryDirectory(prefix="rf-risk-") as tmp:
@@ -485,6 +567,178 @@ def _run_risk(args: argparse.Namespace) -> int:
     return 0
 
 
+def _emit_ndjson(event: dict[str, Any]) -> None:
+    print(json.dumps(event, ensure_ascii=False), flush=True)
+
+
+def _question_from_args(args: argparse.Namespace) -> str | None:
+    question_file = getattr(args, "question_file", None)
+    question = getattr(args, "question", None)
+    if question_file and question:
+        raise ParameterValidationError(
+            "--question 与 --question-file 只能二选一",
+            details={"question_file": question_file},
+        )
+    if question_file:
+        path = Path(question_file).expanduser().resolve()
+        if not path.is_file():
+            raise ParameterValidationError("问题文件不存在", details={"question_file": str(path)})
+        try:
+            text = path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ParameterValidationError(
+                "无法读取 UTF-8 问题文件",
+                details={"question_file": str(path), "error": str(exc)},
+            ) from exc
+        if not text:
+            raise ParameterValidationError("问题文件为空", details={"question_file": str(path)})
+        return text
+    if question and str(question).strip():
+        return str(question).strip()
+    return None
+
+
+def _run_ai_check(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve() if args.root else _default_root()
+    config = load_configs(root)
+    result = check_model(config.llm)
+    _print(result)
+    return 0 if result.get("ok") else 2
+
+
+def _run_ai_analyze(args: argparse.Namespace) -> int:
+    """Stream fixed-rule results plus an AI interpretation as NDJSON lines."""
+
+    started = time.monotonic()
+    try:
+        _emit_ndjson(
+            {
+                "event": "stage",
+                "stage": "load_project",
+                "message": "校验并加载工程",
+                "progress": 8,
+            }
+        )
+        entry = ProjectLoader.resolve_entry(args.project)
+        ProjectLoader.inspect_entry(entry)
+        root = Path(args.root).resolve() if args.root else _default_root()
+        config = load_configs(root).for_project(entry)
+        question = _question_from_args(args)
+        previous = ""
+        if getattr(args, "previous_file", None):
+            previous_path = Path(args.previous_file).expanduser().resolve()
+            if previous_path.is_file():
+                try:
+                    previous = previous_path.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    previous = ""
+        agent = RfFixtureAgent(config)
+
+        _emit_ndjson(
+            {
+                "event": "stage",
+                "stage": "extract_snapshot",
+                "message": "读取工程快照（只读副本）",
+                "progress": 20,
+            }
+        )
+        # Never open the user's source project for analysis: use a throwaway copy
+        # so the original folder stays byte-for-byte unchanged.
+        with tempfile.TemporaryDirectory(prefix="rf-ai-") as tmp:
+            work_entry = copy_project(entry, tmp)
+            with LcedaSession(agent.cli, work_entry) as session:
+                snapshot = agent.extractor.extract(
+                    session,
+                    work_entry,
+                    include_drc=bool(getattr(args, "with_drc", False)),
+                )
+        snapshot = remap_snapshot_source(snapshot, entry)
+
+        _emit_ndjson(
+            {
+                "event": "stage",
+                "stage": "rule_scan",
+                "message": "运行 11 条固定规则筛查",
+                "progress": 50,
+            }
+        )
+        evaluation = agent.risk_assessor.evaluate_rules(snapshot)
+        assessment = agent.risk_assessor.assess(
+            snapshot,
+            use_llm=False,
+            evaluation=evaluation,
+        )
+        summary = dict(assessment.summary)
+        findings = list(evaluation.get("findings") or [])
+        summary_payload = {
+            "findings": len(findings),
+            "highest_severity": summary.get("highest_severity"),
+            "highest_score": summary.get("highest_score"),
+            "rule_count": summary.get("rule_count"),
+            "rule_conflict_count": summary.get("rule_conflict_count", 0),
+            "data_complete": summary.get("data_complete"),
+            "basis_counts": summary.get("basis_counts"),
+        }
+
+        _emit_ndjson(
+            {
+                "event": "stage",
+                "stage": "ai_review",
+                "message": "AI 正在实时解读（流式输出）",
+                "progress": 70,
+            }
+        )
+        final_text = ""
+        final_model = str(config.llm.get("model") or "")
+        for event in review_events(
+            snapshot,
+            findings,
+            summary,
+            config,
+            question=question,
+            previous_answer=previous or None,
+        ):
+            kind = event.get("event")
+            if kind == "error":
+                _emit_ndjson(event)
+                return 2
+            if kind == "meta":
+                final_model = str(event.get("model") or final_model)
+                _emit_ndjson({**event, **summary_payload})
+                continue
+            if kind == "done":
+                final_text = str(event.get("text") or "")
+                final_model = str(event.get("model") or final_model)
+                continue
+            _emit_ndjson(event)
+
+        _emit_ndjson(
+            {
+                "event": "done",
+                "status": "ok",
+                "text": final_text,
+                "model": final_model,
+                "elapsed_s": round(time.monotonic() - started, 3),
+                "summary": summary_payload,
+                "disclaimer": AI_DISCLAIMER,
+            }
+        )
+        return 0
+    except RfAgentError as exc:
+        _emit_ndjson({"event": "error", **exc.to_dict()})
+        return 2
+    except Exception as exc:  # keep the NDJSON contract even on unexpected errors
+        _emit_ndjson(
+            {
+                "event": "error",
+                "code": "UNEXPECTED_ERROR",
+                "message": f"{type(exc).__name__}: {exc}",
+                "details": {},
+            }
+        )
+        return 2
+
+
 def _run_export_risk_csv(args: argparse.Namespace) -> int:
     risks_path = Path(args.risks).expanduser().resolve()
     if not risks_path.is_file():
@@ -548,7 +802,7 @@ def _run_validate_inputs(args: argparse.Namespace) -> int:
 
 def _run_apply(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve() if args.root else _default_root()
-    config = load_configs(root)
+    config = load_configs(root).for_project(args.project)
     try:
         raw = sys.stdin.read() if args.plan == "-" else Path(args.plan).expanduser().read_text(encoding="utf-8")
         payload = json.loads(raw)
@@ -603,6 +857,36 @@ def _run_demo(args: argparse.Namespace) -> int:
         current = Path(result.modified_project)
     _print({"status": "success", "steps": outputs, "final_project": str(current)})
     return 0
+
+
+FCT_DEMO_INSTRUCTION = (
+    "把 RF_TX 顶层走线宽度从 8 mil 改成 14 mil；"
+    "在 TP1 右侧 2 mm 处新增一个直径 1.5 mm 的 RF_TX 测试点，放到顶层；"
+    "在 RF_TX 和 VBAT 的平行段之间增加宽度 3 mm 的 GND 隔离地铜皮，放到顶层，优先级 5；"
+    "将 J1 向板内平移 2 mm，保持现有简单直线连接。"
+)
+
+
+def _run_demo_fct(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve() if args.root else _default_root()
+    base_config = load_configs(root)
+    examples_root = (
+        Path(args.examples_root).resolve() if args.examples_root else base_config.examples_root
+    )
+    run_root = Path(args.run_root).resolve() if args.run_root else base_config.work_root
+    entry = ensure_fct_demo_project(examples_root, overwrite=not args.keep)
+    config = base_config.for_project(entry)
+    config.app.paths["work_root"] = str(run_root)
+    agent = RfFixtureAgent(config)
+    result = agent.revise(entry, FCT_DEMO_INSTRUCTION, use_llm=False)
+    _print(
+        {
+            "status": "success" if result.status == "success" else "demo_failed",
+            "instruction": FCT_DEMO_INSTRUCTION,
+            "result": result.to_dict(),
+        }
+    )
+    return 0 if result.status == "success" else 2
 
 
 if __name__ == "__main__":

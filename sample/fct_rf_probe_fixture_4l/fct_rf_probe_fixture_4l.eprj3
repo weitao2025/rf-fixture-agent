@@ -1,0 +1,53 @@
+{
+  "name": "fct_rf_probe_fixture_4l",
+  "owner_uuid": "0000000000000000",
+  "creator_uuid": "0000000000000000",
+  "created_at": "2026-12-25 16:02:51",
+  "updated_at": "2026-12-25 16:02:51",
+  "modifier_uuid": "0000000000000000",
+  "content": "",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "",
+  "branch_uuid": "",
+  "pcb_count": 1,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "c2d3e4f506172839": {
+        "uuid": "c2d3e4f506172839",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {},
+    "sheets": {},
+    "pcbs": {
+      "d3e4f5061728394a": {
+        "uuid": "d3e4f5061728394a",
+        "title": "PCB1",
+        "board": "c2d3e4f506172839",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1797930909347",
+        "updateTime": 1797930909347
+      }
+    },
+    "panels": {},
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0000000000000000"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "",
+    "settings": {}
+  }
+}

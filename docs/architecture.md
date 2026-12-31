@@ -6,7 +6,8 @@
 - 赛事：嘉立创 OSHWHub AI 驱动硬件开发热身赛，AI Agent 赛道
 - 目标用户：射频工程师、ATE 测试工程师
 - 形态：外部独立 Agent，通过 `lceda-pro` CLI 读写 `.eprj3`，不是 EDA 内部插件
-- 演示板：`sample/gsm_harmonic_fixture/gsm_harmonic_fixture.eprj3`（GSM 谐波测试工装板）
+- 演示板：`sample/gsm_harmonic_fixture/gsm_harmonic_fixture.eprj3`（2 层 GSM 谐波测试工装板）
+  与 `sample/fct_rf_probe_fixture_4l/fct_rf_probe_fixture_4l.eprj3`（4 层 FCT 射频探针工装板）
 
 ## 2. 设计目标与不变量
 
@@ -55,7 +56,7 @@
 
 | 模块 | 职责 | 关键输出 |
 | --- | --- | --- |
-| `src/rf_fixture_agent/cli.py` | 命令行入口：`doctor`、`parse/load`、`intent`、`validate-inputs`、`build-demo`、`analyze`、`risk/assess`、`report`、`run`、`apply/execute`、`demo` | CLI JSON 输出 |
+| `src/rf_fixture_agent/cli.py` | 命令行入口：`doctor`、`parse/load`、`intent`、`validate-inputs`、`build-demo`、`build-fct-demo`、`analyze`、`risk/assess`、`report`、`export-risk-csv`、`ai-check`、`ai-analyze`、`run`、`apply/execute`、`demo`、`demo-fct` | CLI JSON / NDJSON 输出 |
 | `orchestrator.py` | 编排完整流程、运行目录、失败处理、报告生成 | `RunResult`、`run_manifest.json` |
 | `eda/cli.py` | 封装 `lceda-pro` 子进程、JSON 解析、超时和错误映射 | CLI envelope |
 | `utils/textio.py` | 子进程字节输出编码探测：UTF-8 / GBK / UTF-16；CLI stdio 重配为 UTF-8，修复日志中文乱码 | 解码文本与编码名 |
@@ -85,12 +86,15 @@
 | `assess/risk_assessor.py` | 统一风险评估入口：固定规则优先，可选合并 LLM 辅助风险 | `AssessmentResult`、`risk_list` |
 | `assess/geometry_digest.py` | 将真实快照压缩为 LLM 可用的几何摘要，并建立图元 ID 到坐标的索引 | `geometry_digest` |
 | `assess/llm_reasoner.py` | 可选 LLM 几何推理：严格 JSON、图元 ID 校验、本地坐标反查、失败回退 | `llm_advisory.risks` |
+| `assess/ai_stream.py` | OpenAI 兼容 SSE 流式客户端：风险解读/追问提示词、NDJSON 事件、模型连接测试；本地 Ollama 可无 Key | `ai-analyze` 事件流、`ai-check` 结果 |
+| `packaging/installer_app.py` | 自包含安装/卸载向导：复制便携包、开始菜单/桌面快捷方式、HKCU 卸载注册项、`uninstall.exe`、静默模式 | `RFFixtureAgent-Setup-*.exe` |
+| `config/llm_presets.json` | GUI 模型服务预设（DeepSeek / 通义千问 / OpenAI / Ollama / 自定义） | 设置面板预设 |
 | `assess/llm_reviewer.py` | 旧版规则命中解释接口（保留兼容），默认关闭 | `llm_advisory.json` |
 | `report/builder.py` | 自包含 HTML 报告和真实几何 SVG，接受风险列表、变更记录和前后快照 | `report.html` |
 | `report/svg.py` | 板框、走线、焊盘、覆铜、过孔、风险圆环坐标映射与图层联动 | `board_svg` |
 | `report/generator.py` | 外部报告生成：快照 JSON + 风险列表 JSON + 变更记录 JSON → HTML | `generate_report()` |
 | `report/csv_export.py` | 风险结果 CSV 导出：固定规则 + LLM 辅助风险，UTF-8 BOM 兼容 Excel | `export-risk-csv` |
-| `demo/fixture_builder.py` | 生成可被 CLI 打开、读取的 GSM 谐波演示工程 | `.eprj3` 演示板 |
+| `demo/fixture_builder.py` | 生成可被 CLI 打开、读取的 2 层 GSM 与 4 层 FCT 演示工程 | `.eprj3` 演示板 |
 | `js/extract_snapshot.js` | 通过 EDA JS API 读取 PCB、网络、焊盘、走线、覆铜、DRC | snapshot 原始数据 |
 | `js/apply_action.js` | 通过 EDA JS API 执行四类动作并逐项回读 | action result |
 
@@ -274,7 +278,7 @@ EDA 会把同层铺铜优先级规范化为连续顺序。`pcb_PrimitivePour.cre
 
 ## 9. 测试矩阵
 
-- `pytest -q`：189 项单元测试通过、2 项真实 CLI 集成测试默认跳过；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、CLI 子进程解码与标准输出 UTF-8（管道与文件重定向）、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析（含源工程只读隔离与临时副本元数据回映）和执行模块。
+- `pytest -q`：263 项通过、4 项跳过、2 项 xfail（D-18 静态基线）；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、AI 流式解读/追问与 `ai-analyze` NDJSON（含本地模拟 SSE 服务）、GUI 实时面板事件与模型预设、安装器核心逻辑（复制/快捷方式/注册表/卸载）、CLI 子进程解码与标准输出 UTF-8（管道与文件重定向）、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析（含源工程只读隔离与临时副本元数据回映）和执行模块。
 - 以上测试只依赖 `.eprj3`、示例工程与本机 `lceda-pro`；不依赖 HFSS/ADS/CST/TDR 等外部软件或仪器。
 - `python -m rf_fixture_agent doctor`：CLI 桥接可用性。
 - `python -m rf_fixture_agent analyze --project ...`：真实基线读取和报告生成。

@@ -44,3 +44,47 @@ class CliWorker(QThread):
     def cancel(self) -> None:
         self._cancelled = True
         self._bridge.cancel()
+
+
+class AiStreamWorker(QThread):
+    """Stream ``ai-analyze`` NDJSON events without blocking the UI thread."""
+
+    event = Signal(object)
+    succeeded = Signal(object)
+    failed = Signal(object)
+
+    def __init__(
+        self,
+        bridge: CliBridge,
+        project: str,
+        *,
+        question: str | None = None,
+        previous_answer: str = "",
+        parent=None,
+    ):
+        super().__init__(parent)
+        self._bridge = bridge
+        self._project = str(project)
+        self._question = question
+        self._previous_answer = previous_answer
+        self._cancelled = False
+
+    def run(self) -> None:  # noqa: D401 - QThread API
+        try:
+            result = self._bridge.ai_analyze(
+                self._project,
+                question=self._question,
+                previous_answer=self._previous_answer,
+                on_event=self.event.emit,
+            )
+        except Exception as exc:
+            self.failed.emit(exc)
+            return
+        if self._cancelled:
+            self.failed.emit(CliCancelledError("用户已取消当前 AI 分析"))
+            return
+        self.succeeded.emit(result)
+
+    def cancel(self) -> None:
+        self._cancelled = True
+        self._bridge.cancel()

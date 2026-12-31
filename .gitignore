@@ -48,3 +48,7 @@ Thumbs.db
 Desktop.ini
 .idea/
 .vscode/
+
+# WorkBuddy workspace metadata and note exports
+.workbuddy/
+*.miora

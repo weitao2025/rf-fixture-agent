@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+from ..assess.ai_stream import is_local_endpoint
 from .nl_parser import split_clauses
 from .prompt_guard import PromptGuard
 
@@ -106,8 +107,8 @@ def resolve_intent_hints(
     }
     if not llm_cfg.get("enabled"):
         return {**base_result, "error": "LLM 未启用，使用确定性解析"}
-    api_key = os.environ.get(str(llm_cfg.get("api_key_env", "OPENAI_API_KEY")), "")
-    if not api_key:
+    api_key = os.environ.get(str(llm_cfg.get("api_key_env", "OPENAI_API_KEY")), "").strip()
+    if not api_key and not is_local_endpoint(llm_cfg.get("base_url")):
         return {**base_result, "error": "缺少 API Key，使用确定性解析"}
     candidates = candidate_values(snapshot, board_profile)
     if not candidates["nets"] and not candidates["components"]:
@@ -136,14 +137,14 @@ def resolve_intent_hints(
         ],
         "temperature": 0.0,
     }
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     request = urllib.request.Request(
         str(llm_cfg.get("base_url", "https://api.openai.com/v1")).rstrip("/")
         + "/chat/completions",
         data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
+        headers=headers,
         method="POST",
     )
     try:

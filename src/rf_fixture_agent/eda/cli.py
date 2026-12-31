@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import CliCommandError, CliUnavailableError
+from ..utils.process import terminate_process_tree
 from ..utils.textio import decode_cli_bytes
 
 
@@ -78,15 +79,34 @@ class LcedaCli:
 
     @staticmethod
     def _resolve_executable(executable: str) -> str:
-        if Path(executable).exists():
-            return str(Path(executable))
+        candidate = Path(executable).expanduser()
+        # An explicit path (absolute, relative with separators, or .exe name)
+        # must never silently resolve to the developer's local installation.
+        looks_explicit = (
+            candidate.is_absolute()
+            or os.sep in executable
+            or (os.altsep is not None and os.altsep in executable)
+            or candidate.suffix.lower() in {".exe", ".bat", ".cmd"}
+        )
+        if looks_explicit:
+            if candidate.exists():
+                return str(candidate.resolve())
+            raise CliUnavailableError(
+                f"指定的嘉立创 EDA CLI 不存在: {executable}",
+                details={"hint": "检查 app.yaml 的 eda.executable 或 GUI 设置中的路径"},
+            )
+        if candidate.exists():
+            return str(candidate.resolve())
         found = shutil.which(executable)
         if found:
             return found
-        # Common local installation path used by the competition demo.
-        fallback = Path(r"D:\APP\lceda-pro\lceda-pro.exe")
-        if fallback.exists():
-            return str(fallback)
+        if not looks_explicit:
+            # A bare command name (for example the default ``lceda-pro``) is
+            # returned unchanged: construction stays cheap, and a missing
+            # installation surfaces as CLI_UNAVAILABLE when a command is
+            # actually executed instead of silently resolving to a developer's
+            # machine-specific absolute path.
+            return executable
         raise CliUnavailableError(
             f"找不到嘉立创 EDA CLI: {executable}",
             details={"hint": "请把 lceda-pro 加入 PATH，或设置 app.yaml 的 eda.executable"},
@@ -94,28 +114,58 @@ class LcedaCli:
 
     def run(self, args: list[str], *, timeout_s: float | None = None) -> dict[str, Any]:
         command = [self._resolved, *args]
+        timeout_value = float(timeout_s or (self.invoke_timeout_ms / 1000.0))
+        creationflags = 0
+        if os.name == "nt":
+            creationflags = int(getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
-            completed = subprocess.run(
+            process = subprocess.Popen(
                 command,
-                capture_output=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                stdin=subprocess.DEVNULL,
                 text=False,
-                timeout=timeout_s or (self.invoke_timeout_ms / 1000.0),
-                check=False,
+                creationflags=creationflags,
+                start_new_session=os.name != "nt",
             )
+        except OSError as exc:
+            raise CliUnavailableError(
+                f"无法启动嘉立创 EDA CLI: {self._resolved}",
+                details={"command": command, "error": str(exc)},
+            ) from exc
+        try:
+            stdout_bytes, stderr_bytes = process.communicate(timeout=timeout_value)
         except subprocess.TimeoutExpired as exc:
+            terminate_process_tree(process)
+            try:
+                process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
             raise CliCommandError(
                 "CLI 调用超时",
-                details={"command": command, "timeout_s": timeout_s or self.invoke_timeout_ms / 1000.0},
+                details={"command": command, "timeout_s": timeout_value},
             ) from exc
-        stdout, stdout_encoding = decode_cli_bytes(completed.stdout)
-        stderr, stderr_encoding = decode_cli_bytes(completed.stderr)
+        stdout, stdout_encoding = decode_cli_bytes(stdout_bytes)
+        stderr, stderr_encoding = decode_cli_bytes(stderr_bytes)
+        if process.returncode != 0:
+            raise CliCommandError(
+                f"CLI 返回非零退出码: {process.returncode}",
+                details={
+                    "command": command,
+                    "exit_code": process.returncode,
+                    "stdout": stdout[-2000:],
+                    "stderr": stderr[-2000:],
+                    "stdout_encoding": stdout_encoding,
+                    "stderr_encoding": stderr_encoding,
+                },
+            )
         parsed = _extract_json(stdout + ("\n" + stderr if stderr.strip() else ""))
         if not parsed.get("ok", False):
             raise CliCommandError(
                 "CLI 返回业务失败",
                 details={
                     "command": command,
-                    "exit_code": completed.returncode,
+                    "exit_code": process.returncode,
                     "response": parsed,
                     "stderr": stderr[-2000:],
                     "stdout_encoding": stdout_encoding,

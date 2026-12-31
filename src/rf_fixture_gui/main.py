@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QSize, Qt, QUrl
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QTextCursor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -47,7 +47,7 @@ from .view_models import (
     severity_rank,
     summarize_snapshot,
 )
-from .worker import CliWorker
+from .worker import AiStreamWorker, CliWorker
 
 
 SEVERITY_COLORS = {
@@ -79,8 +79,14 @@ class MainWindow(QMainWindow):
         self.last_result: dict[str, Any] | None = None
         self.preview_worker: CliWorker | None = None
         self.run_worker: CliWorker | None = None
+        self.ai_worker: AiStreamWorker | None = None
+        self.ai_answer: str = ""
+        self.ai_last_answer: str = ""
+        self._ai_error_message: str = ""
+        self._ai_error_code: str = ""
         self._build_ui()
         self._apply_style()
+        self._refresh_ai_model_label()
         self._update_buttons()
         self.statusBar().showMessage("就绪")
 
@@ -196,8 +202,58 @@ class MainWindow(QMainWindow):
         self.risk_table.setWordWrap(False)
         risk_layout.addWidget(self.risk_table)
         self.preview_tabs.addTab(risk_tab, "风险预扫描（0）")
+        self.preview_tabs.addTab(self._build_ai_tab(), "AI 实时分析")
         layout.addWidget(self.preview_tabs)
         return group
+
+    def _build_ai_tab(self) -> QWidget:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        self.ai_model_label = QLabel("")
+        self.ai_model_label.setWordWrap(True)
+        self.ai_model_label.setStyleSheet("color: #344054;")
+        layout.addWidget(self.ai_model_label)
+        self.ai_stage_label = QLabel("尚未开始 AI 实时分析。")
+        self.ai_stage_label.setWordWrap(True)
+        self.ai_stage_label.setStyleSheet("color: #475467;")
+        layout.addWidget(self.ai_stage_label)
+        self.ai_progress_bar = QProgressBar()
+        self.ai_progress_bar.setRange(0, 100)
+        self.ai_progress_bar.setValue(0)
+        layout.addWidget(self.ai_progress_bar)
+        self.ai_view = QPlainTextEdit()
+        self.ai_view.setReadOnly(True)
+        self.ai_view.setPlaceholderText(
+            "点击“开始 AI 实时分析”，AI 将边分析边输出风险解读与工程建议；"
+            "也可在下方输入追问，结合本次分析上下文继续对话。"
+        )
+        layout.addWidget(self.ai_view, 1)
+        question_row = QHBoxLayout()
+        self.ai_question_edit = QLineEdit()
+        self.ai_question_edit.setPlaceholderText(
+            "追问（可选）：例如“RF_TX 的平行耦合风险应该怎么改？”"
+        )
+        self.ai_question_edit.returnPressed.connect(self.ask_ai_question)
+        question_row.addWidget(self.ai_question_edit, 1)
+        self.ai_start_button = QPushButton("开始 AI 实时分析")
+        self.ai_start_button.setObjectName("primaryButton")
+        self.ai_start_button.clicked.connect(self.start_ai_analysis)
+        question_row.addWidget(self.ai_start_button)
+        self.ai_ask_button = QPushButton("发送追问")
+        self.ai_ask_button.clicked.connect(self.ask_ai_question)
+        question_row.addWidget(self.ai_ask_button)
+        self.ai_stop_button = QPushButton("停止")
+        self.ai_stop_button.clicked.connect(self.stop_ai_analysis)
+        question_row.addWidget(self.ai_stop_button)
+        layout.addLayout(question_row)
+        disclaimer = QLabel(
+            "AI 输出为辅助解读，固定规则引擎是主评估；不等同 SI/PI 仿真，"
+            "不能替代 HFSS/ADS/CST 或实测，结论需工程师复核。"
+        )
+        disclaimer.setWordWrap(True)
+        disclaimer.setStyleSheet("color: #667085;")
+        layout.addWidget(disclaimer)
+        return tab
 
     def _build_input_group(self) -> QGroupBox:
         group = QGroupBox("3. 改版需求与运行控制")
@@ -393,6 +449,12 @@ class MainWindow(QMainWindow):
         self.nets_table.setRowCount(0)
         self.risk_table.setRowCount(0)
         self.preview_tabs.setTabText(1, "风险预扫描（0）")
+        self.ai_view.clear()
+        self.ai_answer = ""
+        self.ai_last_answer = ""
+        self.ai_progress_bar.setValue(0)
+        self.ai_stage_label.setText("尚未开始 AI 实时分析。")
+        self._refresh_ai_model_label()
         self._clear_results()
         self.statusBar().showMessage(f"已选择工程：{candidate.name}")
         self.refresh_preview()
@@ -483,6 +545,7 @@ class MainWindow(QMainWindow):
                 + html.escape("；".join(str(item) for item in summary["warnings"]))
                 + "</p>"
             )
+        stackup_empty_row = '<tr><td colspan="5">暂无叠层数据</td></tr>'
         self.overview_view.setHtml(
             f"<h3>{html.escape(str(summary['project_name']))}</h3>"
             f"<p><b>工程文件：</b>{html.escape(str(summary['project_file']))}</p>"
@@ -495,7 +558,7 @@ class MainWindow(QMainWindow):
             "<tr><th align='left'>名称</th><th align='left'>类型</th>"
             "<th align='left'>材料</th><th align='right'>厚度 mm</th>"
             "<th align='right'>介电常数</th></tr>"
-            f"{stackup_html or '<tr><td colspan=\"5\">暂无叠层数据</td></tr>'}"
+            f"{stackup_html or stackup_empty_row}"
             "</table>"
             f"{warning_html}"
         )
@@ -638,6 +701,171 @@ class MainWindow(QMainWindow):
         if self.run_worker is not None:
             self.run_worker.deleteLater()
             self.run_worker = None
+        self._update_buttons()
+
+    # ------------------------------------------------------------------
+    # Real-time AI analysis
+    # ------------------------------------------------------------------
+    def _refresh_ai_model_label(self, model: str | None = None) -> None:
+        if not hasattr(self, "ai_model_label"):
+            return
+        model_name = model or self.settings.llm_model or "未配置"
+        base_url = self.settings.llm_base_url or "—"
+        state = "已启用" if self.settings.llm_enabled else "未启用"
+        self.ai_model_label.setText(f"AI 模型：{model_name} @ {base_url}（{state}）")
+
+    def start_ai_analysis(self) -> None:
+        self._start_ai(None)
+
+    def ask_ai_question(self) -> None:
+        question = self.ai_question_edit.text().strip()
+        if not self.current_project:
+            QMessageBox.information(self, "未选择工程", "请先选择一个 .eprj3 工程。")
+            return
+        if not question:
+            QMessageBox.information(self, "缺少问题", "请输入要追问的问题。")
+            return
+        self.ai_question_edit.clear()
+        self._start_ai(question)
+
+    def _start_ai(self, question: str | None) -> None:
+        if not self.current_project:
+            QMessageBox.information(self, "未选择工程", "请先选择一个 .eprj3 工程。")
+            return
+        if self.ai_worker is not None and self.ai_worker.isRunning():
+            return
+        if not self.settings.llm_enabled:
+            answer = QMessageBox.question(
+                self,
+                "尚未启用 AI",
+                "当前未启用大模型。是否现在打开设置配置模型服务？",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            if answer == QMessageBox.StandardButton.Yes:
+                self.open_settings()
+            return
+        fresh = not question
+        self._ai_error_message = ""
+        self._ai_error_code = ""
+        if fresh:
+            self.ai_view.clear()
+            self.ai_answer = ""
+            self.ai_last_answer = ""
+            self.ai_progress_bar.setValue(0)
+            self.ai_stage_label.setText("正在启动 AI 实时分析...")
+        else:
+            self.ai_view.appendPlainText(f"\n\n——— 追问：{question} ———\n")
+            self.ai_stage_label.setText("正在回答追问...")
+        self._refresh_ai_model_label()
+        bridge = self._new_bridge()
+        worker = AiStreamWorker(
+            bridge,
+            str(self.current_project),
+            question=question,
+            previous_answer=self.ai_last_answer if question else "",
+            parent=self,
+        )
+        worker.event.connect(self._on_ai_event)
+        worker.succeeded.connect(self._on_ai_succeeded)
+        worker.failed.connect(self._on_ai_failed)
+        self.ai_worker = worker
+        self.append_log(
+            f"[GUI] 开始 AI 实时分析：{self.current_project}"
+            + ("（追问）" if question else "")
+        )
+        self._update_buttons()
+        worker.start()
+
+    def stop_ai_analysis(self) -> None:
+        if self.ai_worker is not None and self.ai_worker.isRunning():
+            self.append_log("[GUI] 正在停止 AI 实时分析...")
+            self.ai_stage_label.setText("正在停止...")
+            self.ai_worker.cancel()
+
+    def _on_ai_event(self, event: object) -> None:
+        if not isinstance(event, dict):
+            return
+        kind = str(event.get("event") or "")
+        if kind == "stage":
+            progress = event.get("progress")
+            if isinstance(progress, (int, float)):
+                self.ai_progress_bar.setValue(max(0, min(100, int(progress))))
+            message = str(event.get("message") or "")
+            if message:
+                self.ai_stage_label.setText(message)
+        elif kind == "meta":
+            parts: list[str] = []
+            if event.get("model"):
+                parts.append(f"模型：{event['model']}")
+            if event.get("findings") is not None:
+                parts.append(f"固定规则发现 {event['findings']} 条")
+            if event.get("highest_severity"):
+                parts.append(f"最高等级：{severity_label(event['highest_severity'])}")
+            if parts:
+                self.ai_model_label.setText("　|　".join(parts))
+        elif kind == "delta":
+            text = str(event.get("text") or "")
+            if text:
+                self.ai_answer += text
+                self.ai_last_answer += text
+                cursor = self.ai_view.textCursor()
+                cursor.movePosition(QTextCursor.MoveOperation.End)
+                self.ai_view.setTextCursor(cursor)
+                self.ai_view.insertPlainText(text)
+                self.ai_view.ensureCursorVisible()
+        elif kind == "error":
+            message = str(event.get("message") or "AI 分析失败")
+            self._ai_error_message = message
+            self._ai_error_code = str(event.get("code") or "")
+            self.ai_stage_label.setText("AI 分析失败")
+            self.append_log(f"[GUI] AI 分析错误（{self._ai_error_code}）：{message}")
+            self.ai_view.appendPlainText(f"\n\n[错误] {message}")
+        elif kind == "done":
+            final_text = str(event.get("text") or "")
+            if final_text:
+                self.ai_last_answer = final_text
+            if event.get("model"):
+                self._refresh_ai_model_label(model=str(event["model"]))
+            self.ai_progress_bar.setValue(100)
+            if not self._ai_error_message:
+                self.ai_stage_label.setText("AI 实时分析完成，可继续追问。")
+
+    def _on_ai_succeeded(self, result: object) -> None:
+        if self._ai_error_message:
+            message = self._ai_error_message
+            code = self._ai_error_code
+            self._ai_error_message = ""
+            self._ai_error_code = ""
+            self._finish_ai_worker()
+            if code == "LLM_NOT_CONFIGURED":
+                QMessageBox.warning(
+                    self,
+                    "AI 未就绪",
+                    message + "\n\n请在“设置”中启用并配置大模型后重试。",
+                )
+            else:
+                QMessageBox.warning(self, "AI 分析未完成", message)
+            return
+        self._finish_ai_worker()
+
+    def _on_ai_failed(self, error: object) -> None:
+        self.append_log(f"[GUI] AI 实时分析中断：{self._format_exception(error)}")
+        if isinstance(error, CliCancelledError):
+            self.ai_stage_label.setText("AI 分析已取消。")
+        else:
+            self.ai_stage_label.setText("AI 分析失败。")
+            QMessageBox.critical(
+                self,
+                "AI 分析失败",
+                self._format_exception(error, include_details=True),
+            )
+        self._finish_ai_worker()
+
+    def _finish_ai_worker(self) -> None:
+        if self.ai_worker is not None:
+            self.ai_worker.deleteLater()
+            self.ai_worker = None
         self._update_buttons()
 
     def _populate_change_table(self, rows: list[dict[str, Any]]) -> None:
@@ -786,6 +1014,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "设置保存失败", f"无法保存设置：\n{exc}")
             else:
                 self.append_log(f"[GUI] 设置已保存：{saved_path}")
+            self._refresh_ai_model_label()
             self._update_buttons()
 
     def open_runs_directory(self) -> None:
@@ -800,6 +1029,8 @@ class MainWindow(QMainWindow):
             "射频测试工装 AI 改版与风险评估\n\n"
             "外部独立桌面工作流：PySide6 GUI 仅负责交互，"
             "所有 PCB 解析、改版、回读和风险评估均通过 rf_fixture_agent CLI 执行。\n\n"
+            "AI 实时分析：在“AI 实时分析”页签中调用 OpenAI 兼容大模型，"
+            "流式输出风险解读与工程建议，并支持对本次分析继续追问。\n\n"
             "本工具为前置设计自查，不能替代 HFSS/ADS/CST 仿真或实验室实测；"
             "仿真与 TDR 实测属于后续落地验证，不属于当前交付范围。",
         )
@@ -818,12 +1049,16 @@ class MainWindow(QMainWindow):
     def _update_buttons(self) -> None:
         preview_running = self.preview_worker is not None and self.preview_worker.isRunning()
         run_running = self.run_worker is not None and self.run_worker.isRunning()
-        busy = preview_running or run_running
+        ai_running = self.ai_worker is not None and self.ai_worker.isRunning()
+        busy = preview_running or run_running or ai_running
         self.start_button.setEnabled(bool(self.current_project) and not busy)
         self.cancel_button.setEnabled(run_running)
         self.project_browse_button.setEnabled(not busy)
         self.preview_button.setEnabled(bool(self.current_project) and not busy)
         self.settings_button.setEnabled(not busy)
+        self.ai_start_button.setEnabled(bool(self.current_project) and not busy)
+        self.ai_ask_button.setEnabled(bool(self.current_project) and not busy)
+        self.ai_stop_button.setEnabled(ai_running)
 
     def _on_progress(self, value: int, message: str) -> None:
         self.progress_bar.setRange(0, 100)
@@ -906,6 +1141,9 @@ class MainWindow(QMainWindow):
         if self.preview_worker is not None and self.preview_worker.isRunning():
             self.preview_worker.cancel()
             self.preview_worker.wait(3000)
+        if self.ai_worker is not None and self.ai_worker.isRunning():
+            self.ai_worker.cancel()
+            self.ai_worker.wait(3000)
         event.accept()
 
 

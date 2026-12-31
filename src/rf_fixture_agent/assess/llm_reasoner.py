@@ -8,11 +8,19 @@ from typing import Any
 
 from ..domain.models import DesignSnapshot, RiskFinding
 from .cost import default_cost_assessment
+from .ai_stream import is_local_endpoint
 from .geometry_digest import (
     build_geometry_digest,
     build_primitive_index,
     evidence_for_primitives,
 )
+
+
+def _request_headers(api_key: str) -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    return headers
 
 
 DISCLAIMER = "本评估为辅助参考，不等同 SI/PI 仿真。"
@@ -140,8 +148,8 @@ def reason_about_geometry(
     llm_cfg = dict(getattr(config, "llm", {}) or {})
     if not llm_cfg.get("enabled"):
         return None
-    api_key = os.environ.get(str(llm_cfg.get("api_key_env", "OPENAI_API_KEY")), "")
-    if not api_key:
+    api_key = os.environ.get(str(llm_cfg.get("api_key_env", "OPENAI_API_KEY")), "").strip()
+    if not api_key and not is_local_endpoint(llm_cfg.get("base_url")):
         return {
             "enabled": False,
             "engine": "llm_geometry_reasoning",
@@ -182,10 +190,7 @@ def reason_about_geometry(
     request = urllib.request.Request(
         str(llm_cfg.get("base_url", "https://api.openai.com/v1")).rstrip("/") + "/chat/completions",
         data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
+        headers=_request_headers(api_key),
         method="POST",
     )
     model_name = str(llm_cfg.get("model", "gpt-4.1-mini"))

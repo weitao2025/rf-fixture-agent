@@ -29,6 +29,7 @@ class GuiSettings:
     lceda_pro_path: str = ""
     js_dir: str = ""
     llm_enabled: bool = False
+    llm_preset: str = "custom"
     llm_base_url: str = "https://api.openai.com/v1"
     llm_model: str = "gpt-4.1-mini"
     llm_api_key: str = ""
@@ -49,6 +50,7 @@ class GuiSettings:
             lceda_pro_path=str(payload.get("lceda_pro_path") or ""),
             js_dir=str(payload.get("js_dir") or ""),
             llm_enabled=bool(payload.get("llm_enabled", False)),
+            llm_preset=str(payload.get("llm_preset") or "custom"),
             llm_base_url=str(payload.get("llm_base_url") or defaults.llm_base_url),
             llm_model=str(payload.get("llm_model") or defaults.llm_model),
             llm_api_key=str(payload.get("llm_api_key") or ""),
@@ -74,6 +76,31 @@ def load_settings(path: Path | None = None) -> GuiSettings:
     if not isinstance(payload, dict):
         return GuiSettings()
     return GuiSettings.from_dict(payload)
+
+
+def load_llm_presets(project_root: Path) -> list[dict[str, Any]]:
+    """Return the model-service presets shipped with the application."""
+
+    fallback = [
+        {
+            "id": "custom",
+            "name": "自定义（OpenAI 兼容）",
+            "base_url": "",
+            "model": "",
+            "requires_api_key": True,
+            "note": "填写任意 OpenAI 兼容服务的 Base URL 与模型名称",
+        }
+    ]
+    path = Path(project_root) / "config" / "llm_presets.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return fallback
+    presets = payload.get("presets") if isinstance(payload, dict) else None
+    if not isinstance(presets, list):
+        return fallback
+    result = [item for item in presets if isinstance(item, dict) and item.get("id")]
+    return result or fallback
 
 
 def save_settings(settings: GuiSettings, path: Path | None = None) -> Path:

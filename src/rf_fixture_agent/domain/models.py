@@ -63,7 +63,37 @@ class DesignSnapshot:
         return {int(layer["id"]): layer for layer in self.layers}
 
     def copper_layers(self) -> list[dict[str, Any]]:
-        return [layer for layer in self.layers if layer.get("kind") == "copper"]
+        """Return copper layers from either a raw or a normalized snapshot.
+
+        Normalized loader JSON carries an explicit ``kind``/``is_copper``
+        field.  The raw EDA snapshot only exposes ``type`` (``SIGNAL`` for
+        every signal/inner copper layer, ids 1/2 and 15..46) plus the
+        built-in layer ids, so the same id ranges the loader normalizer uses
+        are applied here as a fallback.
+        """
+
+        copper: list[dict[str, Any]] = []
+        for layer in self.layers:
+            if "is_copper" in layer:
+                if layer.get("is_copper"):
+                    copper.append(layer)
+                continue
+            kind = layer.get("kind")
+            if kind is not None:
+                if str(kind).strip().lower() == "copper":
+                    copper.append(layer)
+                continue
+            layer_type = str(layer.get("type") or "").strip().upper()
+            if layer_type in {"COPPER", "PLANE", "TOP", "BOTTOM", "INNER"}:
+                copper.append(layer)
+                continue
+            try:
+                layer_id = int(layer.get("id")) if layer.get("id") is not None else None
+            except (TypeError, ValueError):
+                layer_id = None
+            if layer_id in {1, 2} or (layer_id is not None and 15 <= layer_id <= 44):
+                copper.append(layer)
+        return copper
 
     @property
     def board_bbox_mil(self) -> tuple[float, float, float, float] | None:

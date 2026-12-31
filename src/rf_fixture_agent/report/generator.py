@@ -405,7 +405,7 @@ def generate_report(
         rules=actual_rules,
     )
     target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="\n") as handle:
+    with target.open("w", encoding="utf-8-sig", newline="\n") as handle:
         handle.write(html)
     return {
         "status": "ok",

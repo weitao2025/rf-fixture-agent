@@ -40,9 +40,22 @@ def _describe_record(record: dict[str, Any] | None, primitive_type: str | None) 
             f"({float(record.get('x2') or 0):.2f},{float(record.get('y2') or 0):.2f})"
         )
     if kind == "POUR":
+        outline = record.get("outline")
+        size = ""
+        if isinstance(outline, list) and len(outline) >= 5 and str(outline[0]).upper() == "R":
+            width_mil = float(outline[3] or 0)
+            height_mil = float(outline[4] or 0)
+            size = (
+                f"{width_mil:.2f}×{height_mil:.2f} mil "
+                f"({width_mil * 0.0254:.2f}×{height_mil * 0.0254:.2f} mm) | "
+            )
+        requested_priority = record.get("requested_priority")
+        priority_text = f"priority={record.get('priority', '')}"
+        if requested_priority is not None:
+            priority_text += f" (requested {requested_priority})"
         return (
             f"POUR {record.get('name', record.get('id', ''))} | {record.get('net', '')} | "
-            f"L{record.get('layer', '')} | priority={record.get('priority', '')}"
+            f"L{record.get('layer', '')} | {size}{priority_text}"
         )
     if kind == "VIA":
         return (
@@ -109,8 +122,22 @@ def build_html(
     if isinstance(llm_advisory, dict):
         llm_advisory = {**llm_advisory, "risks": display_llm_risks}
     changes = []
+    requested_pours: dict[str, dict[str, Any]] = {}
+    for action in manifest.get("concrete_actions") or []:
+        if not isinstance(action, dict) or action.get("op") != "add_isolation_copper":
+            continue
+        params = action.get("params") or {}
+        name = str(params.get("name") or "")
+        if name:
+            requested_pours[name] = params
     for record in diff.get("change_records") or []:
         primitive_type = record.get("primitive_type")
+        if primitive_type == "POUR" and record.get("after"):
+            after_record = dict(record["after"])
+            requested = requested_pours.get(str(after_record.get("name") or ""))
+            if requested:
+                after_record["requested_priority"] = requested.get("priority")
+            record = {**record, "after": after_record}
         changes.append(
             {
                 "op": record.get("op"),
@@ -206,6 +233,6 @@ def write_report(
     )
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="\n") as handle:
+    with target.open("w", encoding="utf-8-sig", newline="\n") as handle:
         handle.write(html)
     return target

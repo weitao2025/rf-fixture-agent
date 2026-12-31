@@ -81,13 +81,14 @@ python -m rf_fixture_agent --root . doctor
 
 1. **工程选择区**：点击“浏览 .eprj3”选择工程，或点击“加载 GSM 谐波示例工程”。
 2. **工程预览**：GUI 会自动调用 `parse` 读取叠层、网络和图元统计，再调用 `risk --no-llm` 做改版前风险预扫描。风险表按严重程度排序，显示风险坐标、规则、原因和工程建议。
-3. **需求输入区**：输入自然语言指令，例如：
+3. **AI 实时分析**：切换到“AI 实时分析”页签，点击“开始 AI 实时分析”。GUI 通过 `ai-analyze` 子进程逐行读取 NDJSON 事件，实时更新阶段进度（加载工程 → 读取快照 → 固定规则筛查 → AI 解读）并流式追加模型输出；可在追问框输入问题，或点击“停止”取消。未启用模型时会提示先到设置中配置。
+4. **需求输入区**：输入自然语言指令，例如：
    - `在 J1 的 GSM_TX 网络附近、连接器右侧 4 mm 处新增一个直径 2 mm 的测试点，放到顶层。`
    - `把 GSM_TX 顶层走线宽度从 12 mil 改成 20 mil。`
    - `在 GSM_TX 和 VBAT 平行段之间增加一块宽度 3 mm 的 GND 隔离铜皮，放在顶层，优先级 5。`
    - `将 J1 向板内平移 2 mm，保持现有简单直线连接。`
-4. **运行控制**：点击“开始 AI 改版评估”。界面会实时显示 CLI 标准输出和错误输出，进度条显示阶段状态；可勾选“仅预检”验证参数而不写工程。
-5. **结果展示**：
+5. **运行控制**：点击“开始 AI 改版评估”。界面会实时显示 CLI 标准输出和错误输出，进度条显示阶段状态；可勾选“仅预检”验证参数而不写工程。
+6. **结果展示**：
    - 变更清单：显示变更位置、变更内容、是否合规（基于 CLI 回读校验和 DRC 对比）。
    - “打开 HTML 风险报告”：打开本次运行生成的 `report.html`。
    - “打开新版 .eprj3”：打开输出工程副本。
@@ -99,8 +100,10 @@ python -m rf_fixture_agent --root . doctor
 点击右上角“设置”可配置：
 
 - **lceda-pro 路径**：可执行文件的绝对路径；留空时由 CLI 使用 `config/app.yaml` 或系统 PATH。
-- **桥接 JS 目录**：必须包含 `extract_snapshot.js` 和 `apply_action.js`；默认是项目 `js/`。
-- **大模型参数**：启用/关闭、OpenAI-compatible Base URL、模型名、API Key、请求超时。
+- **桥接 JS 目录**：必须包含 `extract_snapshot.js` 和 `apply_action.js`；默认是项目 `scripts/`（兼容 `js/`）。
+- **模型服务预设**：DeepSeek / 通义千问（DashScope 兼容模式）/ OpenAI / Ollama 本地 / 自定义（OpenAI 兼容）。选择预设会自动填入 Base URL 与模型名，可再手工修改。
+- **测试模型连接**：调用 `ai-check` 发起一次最小请求，显示模型、Base URL、延迟与回复；失败显示 401/404/超时等友好错误。
+- **大模型参数**：启用/关闭、Base URL、模型名、API Key、请求超时；本地 Ollama 无需 API Key。
 - **API Key 保存**：默认不落盘；勾选后保存到本机设置文件，仍会以环境变量方式传给子进程，不出现在命令行参数中。
 
 设置文件位置（开发和打包版本都使用当前用户的本地目录）：
@@ -119,6 +122,9 @@ python -m rf_fixture_agent --root . doctor
 | `parse_project()` | `... parse --project ... --output ...` | 读取工程快照 |
 | `risk_scan()` | `... risk --project ... --output ...` | 改版前风险预扫描 |
 | `run_revision()` | `... run --project ... --instruction ...` | 执行自然语言改版 |
+| `ai_analyze()` | `... ai-analyze --project ... [--question-file ...] [--previous-file ...]` | 流式 AI 风险解读/追问（NDJSON 逐行事件） |
+| `run_ndjson()` | 通用 NDJSON 子进程读取 | 逐行解析 JSON 事件并回调 UI，非 JSON 行按日志输出 |
+| `ai_check()` | `... ai-check` | 测试模型配置与连接 |
 
 GUI 捕获标准输出并以 `QThread` 信号回传；CLI 返回的 `status/error.code/error.message` 会显示在日志和弹窗中。
 

@@ -119,6 +119,12 @@ class ActionPlanner:
                 actions.append(self._adjust_port_layout(spec.params, snapshot))
             else:
                 raise ParameterValidationError(f"不支持的动作: {spec.op}")
+        # lceda-pro 4.1.128 splits and renumbers a track when its width is
+        # changed.  Execute port moves first so their connected-line updates
+        # still target the primitive IDs captured from the pre-change
+        # snapshot.  Python's sort is stable, so every other action keeps the
+        # user-specified order.
+        actions.sort(key=lambda item: 0 if item.get("op") == "adjust_port_layout" else 1)
         return actions
 
     def _anchor_point(self, snapshot: DesignSnapshot, anchor: str | None, net: str) -> tuple[float, float]:
@@ -218,8 +224,15 @@ class ActionPlanner:
                     )
 
         # Avoid accidental overlap with another-net trace bodies.
+        copper_layer_ids = {
+            int(layer["id"]) for layer in snapshot.copper_layers() if layer.get("id") is not None
+        }
         for line in snapshot.lines:
             if str(line.get("net", "")) == net:
+                continue
+            # Silkscreen/mechanical lines are not copper and must stay a
+            # human-check item; only copper tracks participate in clearance.
+            if copper_layer_ids and int(line.get("layer") or 1) not in copper_layer_ids:
                 continue
             dist = distance_point_to_segment((x, y), _line_segment(line))
             if dist < diameter_mil / 2.0 + float(line.get("width") or 0) / 2.0 + clearance_mil:
@@ -586,7 +599,20 @@ class ActionPlanner:
             if touching:
                 item = touching[0]
                 line = item["line"]
-                update = {"id": str(line["id"]), "endpoint": item["endpoint"], "x": new_x, "y": new_y}
+                update = {
+                    "id": str(line["id"]),
+                    "endpoint": item["endpoint"],
+                    "x": new_x,
+                    "y": new_y,
+                    # The editor may split and renumber a track when an
+                    # earlier action changes its width.  Keep a geometric
+                    # fallback so execution can still find the connected
+                    # segment by net/layer/old endpoint coordinates.
+                    "net": str(line.get("net") or pad.get("net") or ""),
+                    "layer": int(line.get("layer") or pad.get("layer") or 1),
+                    "old_x": float(pad["x"]),
+                    "old_y": float(pad["y"]),
+                }
                 line_updates.append(update)
             return {
                 "op": "adjust_port_layout",
@@ -635,6 +661,10 @@ class ActionPlanner:
                             "endpoint": item["endpoint"],
                             "x": float(pin["x"]) + dx,
                             "y": float(pin["y"]) + dy,
+                            "net": str(item["line"].get("net") or pin.get("net") or ""),
+                            "layer": int(item["line"].get("layer") or pin.get("layer") or 1),
+                            "old_x": float(pin["x"]),
+                            "old_y": float(pin["y"]),
                         }
                     )
             return {

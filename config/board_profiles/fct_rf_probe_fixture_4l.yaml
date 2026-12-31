@@ -1,0 +1,34 @@
+board_name: "FCT_RF_PROBE_FIXTURE_4L"
+project_names: ["fct_rf_probe_fixture_4l"]
+default_frequency_mhz: 900.0
+
+# Four-layer FCT RF probe fixture sample.  L1 is a 50-ohm microstrip
+# referenced to the L2 GND plane (0.20 mm FR4 PP, epsilon_r 4.2).
+nets:
+  RF_TX:
+    role: rf
+    frequency_mhz: 900.0
+    max_harmonic_order: 3
+  RF_HARM:
+    role: rf
+    frequency_mhz: 900.0
+    max_harmonic_order: 3
+  VBAT:
+    roles: [power, high_current]
+    current_a: 2.0
+  GND:
+    role: ground
+
+ports:
+  J1:
+    type: SMA
+    net: RF_TX
+    aliases: ["主射频端口", "射频测试端口", "DUT端口", "射频输入", "主端口"]
+
+test_points:
+  TP1:
+    net: RF_TX
+  TP2:
+    net: RF_HARM
+  TP3:
+    net: VBAT

@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -23,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from .cli_bridge import CliBridge, CliError
-from .settings import GuiSettings
+from .settings import GuiSettings, load_llm_presets
 
 
 class SettingsDialog(QDialog):
@@ -73,18 +74,28 @@ class SettingsDialog(QDialog):
         cli_layout.addRow("", self.test_button)
         root_layout.addWidget(cli_group)
 
-        llm_group = QGroupBox("大模型辅助推理")
+        llm_group = QGroupBox("AI 大模型（实时风险解读）")
         llm_layout = QFormLayout(llm_group)
-        self.llm_enabled = QCheckBox("启用 LLM 几何辅助推理（默认关闭）")
+        self.llm_enabled = QCheckBox("启用 AI 实时分析与 LLM 辅助推理（推荐）")
         self.llm_enabled.setChecked(self._settings.llm_enabled)
         llm_layout.addRow(self.llm_enabled)
+        self._presets = load_llm_presets(self._project_root)
+        self.preset_combo = QComboBox()
+        for preset in self._presets:
+            self.preset_combo.addItem(str(preset.get("name") or preset.get("id")), preset)
+        llm_layout.addRow("模型服务预设：", self.preset_combo)
+        self.preset_note = QLabel("")
+        self.preset_note.setWordWrap(True)
+        self.preset_note.setStyleSheet("color: #667085;")
+        llm_layout.addRow("", self.preset_note)
+        self._select_initial_preset()
         self.base_url_edit = QLineEdit(self._settings.llm_base_url)
         llm_layout.addRow("Base URL：", self.base_url_edit)
         self.model_edit = QLineEdit(self._settings.llm_model)
         llm_layout.addRow("模型名称：", self.model_edit)
         self.api_key_edit = QLineEdit(self._settings.llm_api_key)
         self.api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.api_key_edit.setPlaceholderText("仅通过环境变量传给 CLI，不写入命令行")
+        self.api_key_edit.setPlaceholderText("仅通过环境变量传给 CLI，不写入命令行；本地 Ollama 可留空")
         llm_layout.addRow("API Key：", self.api_key_edit)
         self.save_api_key = QCheckBox("将 API Key 保存到本机设置文件")
         self.save_api_key.setChecked(self._settings.save_api_key)
@@ -95,14 +106,18 @@ class SettingsDialog(QDialog):
         self.timeout_spin.setSuffix(" 秒")
         self.timeout_spin.setValue(float(self._settings.llm_timeout_s))
         llm_layout.addRow("请求超时：", self.timeout_spin)
+        self.model_test_button = QPushButton("测试模型连接")
+        self.model_test_button.clicked.connect(self._test_model)
+        llm_layout.addRow("", self.model_test_button)
         note = QLabel(
-            "提示：LLM 仅做辅助几何推理，固定规则仍是主评估；"
+            "提示：AI 实时解读仅做辅助分析，固定规则仍是主评估；"
             "所有 AI 结论必须由工程师复核，不能替代 HFSS/ADS/CST 或实测；"
             "仿真/实测属于后续落地验证，不是本工具运行前提。"
         )
         note.setWordWrap(True)
         note.setStyleSheet("color: #666666;")
         llm_layout.addRow(note)
+        self.preset_combo.currentIndexChanged.connect(self._apply_preset)
         self.llm_enabled.toggled.connect(self._update_llm_enabled)
         self._update_llm_enabled(self.llm_enabled.isChecked())
         root_layout.addWidget(llm_group)
@@ -115,8 +130,76 @@ class SettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         root_layout.addWidget(buttons)
 
+    def _select_initial_preset(self) -> None:
+        target_id = str(self._settings.llm_preset or "custom")
+        selected = -1
+        for index, preset in enumerate(self._presets):
+            if str(preset.get("id")) == target_id:
+                selected = index
+                break
+        if selected < 0:
+            for index, preset in enumerate(self._presets):
+                if (
+                    str(preset.get("base_url") or "").rstrip("/")
+                    == str(self._settings.llm_base_url or "").rstrip("/")
+                    and str(preset.get("model") or "") == str(self._settings.llm_model or "")
+                ):
+                    selected = index
+                    break
+        if selected < 0:
+            for index, preset in enumerate(self._presets):
+                if str(preset.get("id")) == "custom":
+                    selected = index
+                    break
+        if selected < 0 and self._presets:
+            selected = 0
+        if selected >= 0:
+            self.preset_combo.blockSignals(True)
+            self.preset_combo.setCurrentIndex(selected)
+            self.preset_combo.blockSignals(False)
+        self._update_preset_note(self.preset_combo.currentData() or {})
+
+    def _update_preset_note(self, preset: dict) -> None:
+        note = str(preset.get("note") or "")
+        if preset.get("requires_api_key") is False:
+            note = (note + "（本地模型无需 API Key）").strip()
+        self.preset_note.setText(note)
+
+    def _apply_preset(self, index: int) -> None:
+        preset = self.preset_combo.itemData(index) or {}
+        base_url = str(preset.get("base_url") or "")
+        model = str(preset.get("model") or "")
+        if base_url:
+            self.base_url_edit.setText(base_url)
+        if model:
+            self.model_edit.setText(model)
+        self._update_preset_note(preset)
+
+    def _test_model(self) -> None:
+        settings = replace(self._collect_settings(), llm_enabled=True)
+        bridge = CliBridge(self._project_root, settings)
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            info = bridge.ai_check()
+        except CliError as exc:
+            QMessageBox.critical(self, "模型连接失败", str(exc))
+            return
+        finally:
+            QApplication.restoreOverrideCursor()
+        QMessageBox.information(
+            self,
+            "模型连接成功",
+            "模型: {}\nBase URL: {}\n延迟: {} 秒\n回复: {}".format(
+                info.get("model", ""),
+                info.get("base_url", ""),
+                info.get("latency_s", "—"),
+                info.get("reply", ""),
+            ),
+        )
+
     def _update_llm_enabled(self, enabled: bool) -> None:
         for widget in (
+            self.preset_combo,
             self.base_url_edit,
             self.model_edit,
             self.api_key_edit,
@@ -167,10 +250,12 @@ class SettingsDialog(QDialog):
         )
 
     def _collect_settings(self) -> GuiSettings:
+        preset = self.preset_combo.currentData() or {}
         return GuiSettings(
             lceda_pro_path=self.lceda_edit.text().strip(),
             js_dir=self.js_edit.text().strip(),
             llm_enabled=self.llm_enabled.isChecked(),
+            llm_preset=str(preset.get("id") or "custom"),
             llm_base_url=self.base_url_edit.text().strip(),
             llm_model=self.model_edit.text().strip(),
             llm_api_key=self.api_key_edit.text(),

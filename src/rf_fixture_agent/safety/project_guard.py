@@ -84,7 +84,20 @@ def create_run_workspace(source_entry: str | Path, work_root: str | Path) -> Run
     root = entry.parent
     source_hash = hash_tree(root)
     run_id = new_run_id()
-    run_dir = Path(work_root).resolve() / run_id
+    resolved_work_root = Path(work_root).resolve()
+    if resolved_work_root.exists() and not resolved_work_root.is_dir():
+        raise ProjectValidationError(
+            "工作目录路径不是文件夹",
+            details={"work_root": str(resolved_work_root)},
+        )
+    try:
+        resolved_work_root.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise ProjectValidationError(
+            "无法创建工作目录",
+            details={"work_root": str(resolved_work_root), "error": str(exc)},
+        ) from exc
+    run_dir = resolved_work_root / run_id
     for sub in ("00_input", "01_before", "02_plan", "03_after", "04_report", "work"):
         (run_dir / sub).mkdir(parents=True, exist_ok=True)
     write_json(run_dir / "00_input" / "source_hash.json", source_hash)

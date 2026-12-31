@@ -107,6 +107,36 @@ python -m rf_fixture_agent --root . export-risk-csv `
 - 列头为 16 列，包含 `rule_id`、`severity`、`coordinates_mil`、`recommendation`；
 - `export-risk-csv` 不读取工程，只依赖已有风险 JSON。
 
+### 4.5 四层 FCT 射频探针工装样例
+
+样例位于：
+
+```text
+sample/fct_rf_probe_fixture_4l/fct_rf_probe_fixture_4l.eprj3
+```
+
+重新构建并执行组合改版：
+
+```powershell
+python -m rf_fixture_agent --root . build-fct-demo --output sample --overwrite
+python -m rf_fixture_agent --root . demo-fct
+```
+
+`demo-fct` 用一条组合指令一次完成四类动作：RF_TX 线宽 8→14 mil、新增 TP4、增加
+`ISO_RF_TX_VBAT` 隔离地铜皮、J1 向板内平移 2 mm。
+
+通过条件：
+
+- `parse` 读出 4 个铜层，L1 微带参考 L2 GND，PP1 厚度 0.20 mm、εr 4.2；
+- `risk --no-llm` 至少命中 `impedance_50ohm`、`ground_return_continuity`、
+  `test_point_clearance`、`probe_interference`、`harmonic_coupling`；
+- 组合指令四个动作均为 `ready`；
+- `run_manifest.json` 的 `verification.status=pass`、`drc_compare.status=pass`；
+- `change_log.json` 含四类变更：`change_trace_width`、`add_test_point`、
+  `add_isolation_copper`、`adjust_port_layout`；
+- 原始工程哈希在修改前后一致；
+- 丝印 `SILK_RF_TX` 和禁布区 `KEEPOUT_RF` 不出现在自动规则结果中（人工核验项）。
+
 ## 5. GUI 复现
 
 ```powershell
@@ -136,6 +166,7 @@ python -X utf8 -c "from PySide6.QtWidgets import QApplication; from rf_fixture_g
 $env:PYTHONPATH = "src"
 $env:RF_FIXTURE_AGENT_RUN_CLI_TESTS = "1"
 python -X utf8 -m pytest -q tests\test_loader.py::test_real_cli_loads_demo_project tests\test_execution.py::test_real_cli_executes_three_actions_with_readback
+python -X utf8 -m pytest -q tests\test_fct_probe_fixture.py::test_real_cli_fct_combined_revision
 ```
 
 该测试会真实打开 `sample` 工程并调用 `lceda-pro`；没有 EDA CLI 时会跳过，不代表代码失败。

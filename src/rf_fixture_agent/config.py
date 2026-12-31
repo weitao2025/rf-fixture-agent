@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +51,41 @@ class ConfigBundle:
     board_profile: dict[str, Any]
     llm: dict[str, Any]
     root: Path
+    board_profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def for_project(self, project: str | Path) -> "ConfigBundle":
+        """Return a config bundle with the board profile matched by project.
+
+        The default profile stays unchanged for every existing project.  A
+        project-specific profile is selected only when its file stem (or a
+        declared ``project_names`` entry) matches the ``.eprj3`` entry name.
+        """
+
+        path = Path(project).expanduser()
+        if path.is_dir():
+            entries = sorted(path.glob("*.eprj3"))
+            stem = entries[0].stem if entries else path.name
+        else:
+            stem = path.stem
+        profile = self.board_profiles.get(stem)
+        if profile is None:
+            profile = next(
+                (
+                    candidate
+                    for key, candidate in self.board_profiles.items()
+                    if key.lower() == stem.lower()
+                ),
+                None,
+            )
+        if profile is None:
+            for candidate in self.board_profiles.values():
+                names = [str(item) for item in (candidate.get("project_names") or [])]
+                if stem.lower() in {name.lower() for name in names}:
+                    profile = candidate
+                    break
+        if profile is None:
+            return self
+        return replace(self, board_profile=profile)
 
     @property
     def work_root(self) -> Path:
@@ -97,6 +132,13 @@ def load_configs(project_root: str | Path | None = None) -> ConfigBundle:
     app_data = _load_yaml(config_dir / "app.yaml")
     rules = _load_yaml(config_dir / "rules.yaml")
     board_profile = _load_yaml(config_dir / "board_profile.yaml")
+    board_profiles: dict[str, dict[str, Any]] = {}
+    profiles_dir = config_dir / "board_profiles"
+    if profiles_dir.is_dir():
+        for profile_path in sorted(profiles_dir.glob("*.yaml")):
+            profile_data = _load_yaml(profile_path)
+            profile_key = str(profile_data.get("project") or profile_path.stem)
+            board_profiles[profile_key] = profile_data
     llm = _load_yaml(config_dir / "llm.yaml", required=False)
     if not llm:
         llm = _load_yaml(config_dir / "llm.yaml.example", required=False)
@@ -125,4 +167,11 @@ def load_configs(project_root: str | Path | None = None) -> ConfigBundle:
     llm_timeout = _env_float("RF_FIXTURE_AGENT_LLM_TIMEOUT_S")
     if llm_timeout is not None:
         llm["timeout_s"] = llm_timeout
-    return ConfigBundle(app=app, rules=rules, board_profile=board_profile, llm=llm, root=root)
+    return ConfigBundle(
+        app=app,
+        rules=rules,
+        board_profile=board_profile,
+        llm=llm,
+        root=root,
+        board_profiles=board_profiles,
+    )

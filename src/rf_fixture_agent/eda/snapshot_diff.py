@@ -50,7 +50,7 @@ def _infer_op(primitive_type: str, before: dict[str, Any] | None, after: dict[st
         return "add_test_point"
     if primitive_type == "POUR" and before is None:
         return "add_isolation_copper"
-    if primitive_type == "LINE" and changes and set(changes) == {"width"}:
+    if primitive_type == "LINE" and "width" in changes:
         return "change_trace_width"
     if primitive_type in {"PAD", "COMPONENT"} and ("x" in changes or "y" in changes or "rotation" in changes):
         return "adjust_port_layout"

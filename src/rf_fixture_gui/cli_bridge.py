@@ -256,52 +256,35 @@ class CliBridge:
     # ------------------------------------------------------------------
     # Process execution
     # ------------------------------------------------------------------
-    def run(
-        self,
-        args: Iterable[str],
-        *,
-        timeout_s: float | None = None,
-        log_callback: LogCallback | None = None,
-    ) -> CliResult:
-        """Run one CLI command and stream stdout/stderr line by line."""
-
-        self.validate_environment()
-        command = self._command(args)
-        environment = self._environment()
-        timeout_value = float(timeout_s or self.timeout_s)
-        self._cancel_event.clear()
-        started_at = time.monotonic()
-        if log_callback:
-            log_callback("[GUI] 启动 CLI: " + subprocess.list2cmdline(command))
+    def _start_process(self, command: list[str], environment: dict[str, str]) -> subprocess.Popen[bytes]:
         creationflags = 0
         if os.name == "nt":
             creationflags = int(getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        try:
-            process = subprocess.Popen(
-                command,
-                cwd=str(self.root),
-                env=environment,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                stdin=subprocess.DEVNULL,
-                text=False,
-                bufsize=0,
-                creationflags=creationflags,
-            )
-        except FileNotFoundError as exc:
-            raise CliError(
-                "找不到嘉立创 EDA CLI 或 Python 解释器",
-                code="CLI_UNAVAILABLE",
-                details={"command": command, "hint": "请在设置面板指定 lceda-pro 绝对路径。"},
-            ) from exc
-        except OSError as exc:
-            raise CliError(
-                "无法启动 CLI 子进程",
-                code="CLI_UNAVAILABLE",
-                details={"command": command, "error": str(exc)},
-            ) from exc
+        return subprocess.Popen(
+            command,
+            cwd=str(self.root),
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            text=False,
+            bufsize=0,
+            creationflags=creationflags,
+        )
 
-        self._process = process
+    def _pump_output(
+        self,
+        process: subprocess.Popen[bytes],
+        *,
+        timeout_s: float,
+        on_line: Callable[[str], None],
+    ) -> tuple[int, bool]:
+        """Read decoded lines from ``process`` until exit, timeout or cancel.
+
+        The process is always terminated in the ``finally`` block so a
+        cancelled or timed-out child never survives its worker thread.
+        """
+
         line_queue: queue.Queue[str | None] = queue.Queue()
 
         def reader() -> None:
@@ -321,7 +304,7 @@ class CliBridge:
 
         reader_thread = threading.Thread(target=reader, daemon=True)
         reader_thread.start()
-        output_lines: list[str] = []
+        started_at = time.monotonic()
         timed_out = False
         try:
             while True:
@@ -329,7 +312,7 @@ class CliBridge:
                     self._terminate_process(process)
                     raise CliCancelledError("用户已取消当前任务")
                 elapsed = time.monotonic() - started_at
-                if elapsed > timeout_value:
+                if elapsed > timeout_s:
                     timed_out = True
                     self._terminate_process(process)
                     break
@@ -341,14 +324,59 @@ class CliBridge:
                     continue
                 if item is None:
                     break
-                output_lines.append(item)
-                if log_callback:
-                    log_callback(item)
+                on_line(item)
             returncode = process.wait(timeout=5)
+            return returncode, timed_out
         finally:
             if process.poll() is None:
                 self._terminate_process(process)
             self._process = None
+
+    def run(
+        self,
+        args: Iterable[str],
+        *,
+        timeout_s: float | None = None,
+        log_callback: LogCallback | None = None,
+    ) -> CliResult:
+        """Run one CLI command and stream stdout/stderr line by line."""
+
+        self.validate_environment()
+        command = self._command(args)
+        environment = self._environment()
+        timeout_value = float(timeout_s or self.timeout_s)
+        self._cancel_event.clear()
+        started_at = time.monotonic()
+        if log_callback:
+            log_callback("[GUI] 启动 CLI: " + subprocess.list2cmdline(command))
+        try:
+            process = self._start_process(command, environment)
+        except FileNotFoundError as exc:
+            raise CliError(
+                "找不到嘉立创 EDA CLI 或 Python 解释器",
+                code="CLI_UNAVAILABLE",
+                details={"command": command, "hint": "请在设置面板指定 lceda-pro 绝对路径。"},
+            ) from exc
+        except OSError as exc:
+            raise CliError(
+                "无法启动 CLI 子进程",
+                code="CLI_UNAVAILABLE",
+                details={"command": command, "error": str(exc)},
+            ) from exc
+
+        self._process = process
+        output_lines: list[str] = []
+
+        def collect(line: str) -> None:
+            output_lines.append(line)
+            if log_callback:
+                log_callback(line)
+
+        returncode, timed_out = self._pump_output(
+            process,
+            timeout_s=timeout_value,
+            on_line=collect,
+        )
         duration = time.monotonic() - started_at
         output = "\n".join(output_lines)
         if timed_out:
@@ -367,6 +395,80 @@ class CliBridge:
             payload=payload,
             duration_s=duration,
         )
+
+    def run_ndjson(
+        self,
+        args: Iterable[str],
+        *,
+        on_event: Callable[[dict[str, Any]], None],
+        log_callback: LogCallback | None = None,
+        timeout_s: float | None = None,
+    ) -> dict[str, Any]:
+        """Run one CLI command that emits NDJSON events on stdout.
+
+        JSON lines are parsed and forwarded to ``on_event`` as soon as they
+        arrive, so ``ai-analyze`` streaming tokens reach the GUI in real time.
+        Anything else is treated as a log line.
+        """
+
+        self.validate_environment()
+        command = self._command(args)
+        environment = self._environment()
+        timeout_value = float(timeout_s or self.timeout_s)
+        self._cancel_event.clear()
+        started_at = time.monotonic()
+        if log_callback:
+            log_callback("[GUI] 启动 CLI: " + subprocess.list2cmdline(command))
+        try:
+            process = self._start_process(command, environment)
+        except FileNotFoundError as exc:
+            raise CliError(
+                "找不到嘉立创 EDA CLI 或 Python 解释器",
+                code="CLI_UNAVAILABLE",
+                details={"command": command, "hint": "请在设置面板指定 lceda-pro 绝对路径。"},
+            ) from exc
+        except OSError as exc:
+            raise CliError(
+                "无法启动 CLI 子进程",
+                code="CLI_UNAVAILABLE",
+                details={"command": command, "error": str(exc)},
+            ) from exc
+
+        self._process = process
+        events: list[dict[str, Any]] = []
+
+        def handle_line(line: str) -> None:
+            text = line.strip()
+            if text.startswith("{"):
+                try:
+                    event = json.loads(text)
+                except json.JSONDecodeError:
+                    event = None
+                if isinstance(event, dict):
+                    events.append(event)
+                    try:
+                        on_event(event)
+                    except Exception:
+                        pass
+                    return
+            if log_callback:
+                log_callback(line)
+
+        returncode, timed_out = self._pump_output(
+            process,
+            timeout_s=timeout_value,
+            on_line=handle_line,
+        )
+        duration = time.monotonic() - started_at
+        if timed_out:
+            raise CliError(
+                f"CLI 执行超时（{timeout_value:.0f} 秒）",
+                code="CLI_TIMEOUT",
+                details={"command": command, "timeout_s": timeout_value},
+                output="",
+                command=command,
+            )
+        return {"returncode": returncode, "events": events, "duration_s": duration}
 
     @staticmethod
     def _terminate_process(process: subprocess.Popen[bytes]) -> None:
@@ -550,6 +652,53 @@ class CliBridge:
             "manifest": manifest,
             "assessment": assessment,
         }
+
+    def ai_analyze(
+        self,
+        project: str | Path,
+        *,
+        question: str | None = None,
+        previous_answer: str | None = None,
+        on_event: Callable[[dict[str, Any]], None],
+        log_callback: LogCallback | None = None,
+        timeout_s: float | None = None,
+    ) -> dict[str, Any]:
+        """Stream one AI interpretation of the project as NDJSON events."""
+
+        with tempfile.TemporaryDirectory(prefix="rf-gui-ai-") as temporary:
+            arguments = ["ai-analyze", "--project", str(project)]
+            if question and question.strip():
+                question_path = Path(temporary) / "question.txt"
+                question_path.write_text(question.strip(), encoding="utf-8")
+                arguments.extend(["--question-file", str(question_path)])
+            if previous_answer and previous_answer.strip():
+                previous_path = Path(temporary) / "previous.txt"
+                previous_path.write_text(previous_answer, encoding="utf-8")
+                arguments.extend(["--previous-file", str(previous_path)])
+            return self.run_ndjson(
+                arguments,
+                on_event=on_event,
+                log_callback=log_callback,
+                timeout_s=timeout_s or 30 * 60,
+            )
+
+    def ai_check(self, *, log_callback: LogCallback | None = None) -> dict[str, Any]:
+        """Ask the core CLI to verify the configured model service."""
+
+        result = self.run(["ai-check"], timeout_s=150, log_callback=log_callback)
+        payload = result.payload or {}
+        if result.returncode != 0 or payload.get("ok") is not True:
+            message = str(
+                payload.get("error") or f"模型连接测试失败（退出码 {result.returncode}）"
+            )
+            raise CliError(
+                message,
+                code=str(payload.get("code") or "LLM_CHECK_FAILED"),
+                details=payload,
+                output=result.output,
+                command=result.command,
+            )
+        return payload
 
     def export_risk_csv(
         self,

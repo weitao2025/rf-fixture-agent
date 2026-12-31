@@ -1,0 +1,44 @@
+{
+  "presets": [
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "base_url": "https://api.deepseek.com/v1",
+      "model": "deepseek-chat",
+      "requires_api_key": true,
+      "note": "在 platform.deepseek.com 申请 API Key；模型也可填 deepseek-reasoner"
+    },
+    {
+      "id": "qwen",
+      "name": "通义千问（DashScope 兼容模式）",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen-plus",
+      "requires_api_key": true,
+      "note": "在阿里云百炼控制台申请 API Key；模型可选 qwen-plus / qwen-turbo / qwen-max"
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-4o-mini",
+      "requires_api_key": true,
+      "note": "需要可访问 OpenAI API 的网络环境"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama（本地模型，无需 API Key）",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "model": "qwen2.5:7b",
+      "requires_api_key": false,
+      "note": "先在本机执行 ollama serve，并 ollama pull 对应模型；模型名与本地已拉取模型一致"
+    },
+    {
+      "id": "custom",
+      "name": "自定义（OpenAI 兼容）",
+      "base_url": "",
+      "model": "",
+      "requires_api_key": true,
+      "note": "填写任意 OpenAI 兼容服务的 Base URL 与模型名称"
+    }
+  ]
+}
