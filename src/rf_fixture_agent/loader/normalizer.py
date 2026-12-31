@@ -284,6 +284,53 @@ def _normalise_components(
     return components, {component["id"]: component for component in components}
 
 
+def _pad_ring_mil(width: float, height: float, hole_w: float, hole_h: float) -> float:
+    """Best-case annular ring in mil, allowing a slot rotated relative to the pad."""
+
+    return max(
+        min(width - hole_w, height - hole_h),
+        min(width - hole_h, height - hole_w),
+    ) / 2.0
+
+
+def _repair_pad_units(
+    width_mil: float | None,
+    height_mil: float | None,
+    hole_w_mil: float | None,
+    hole_h_mil: float | None,
+) -> tuple[float | None, float | None]:
+    """Repair mm/mil mixed pad dimensions using hole-containment as evidence."""
+
+    if not width_mil or not height_mil or not hole_w_mil:
+        return width_mil, height_mil
+    if width_mil <= 0 or height_mil <= 0 or hole_w_mil <= 0:
+        return width_mil, height_mil
+    hole_h = hole_h_mil if hole_h_mil and hole_h_mil > 0 else hole_w_mil
+    if _pad_ring_mil(width_mil, height_mil, hole_w_mil, hole_h) >= 0:
+        return width_mil, height_mil
+    mil_per_mm = 1.0 / 0.0254
+
+    def plausible(a: float, b: float) -> bool:
+        return a > 0 and b > 0 and 0.1 <= a / b <= 10.0
+
+    candidates: list[tuple[float, float, float]] = []
+    scaled_width = width_mil * mil_per_mm
+    if plausible(scaled_width, height_mil):
+        ring = _pad_ring_mil(scaled_width, height_mil, hole_w_mil, hole_h)
+        if ring >= 0:
+            candidates.append((ring, scaled_width, height_mil))
+    scaled_height = height_mil * mil_per_mm
+    if plausible(scaled_height, width_mil):
+        ring = _pad_ring_mil(width_mil, scaled_height, hole_w_mil, hole_h)
+        if ring >= 0:
+            candidates.append((ring, width_mil, scaled_height))
+    if not candidates:
+        return width_mil, height_mil
+    candidates.sort(key=lambda item: item[0])
+    _, repaired_w, repaired_h = candidates[0]
+    return _round(repaired_w), _round(repaired_h)
+
+
 def _normalise_pads(
     snapshot: DesignSnapshot,
     layer_by_id: dict[int, dict[str, Any]],
@@ -301,21 +348,17 @@ def _normalise_pads(
         hole_diameter_mil, hole_diameter_mm = _mil_pair(raw.get("hole_diameter"))
         hole_height_mil, hole_height_mm = _mil_pair(raw.get("hole_height"))
         shape_type = raw.get("shape_type")
-        # Some EasyEDA projects expose ELLIPSE pad width in millimetres while
-        # the height stays in mil (e.g. ['ELLIPSE', 1.75, 68.9] for a round
-        # 1.75 mm pad).  A pad narrower than its own drill is physically
-        # impossible, so convert the width back to mil when the ratio matches.
-        if (
-            shape_type == "ELLIPSE"
-            and width_mil
-            and height_mil
-            and hole_diameter_mil
-            and 0 < float(width_mil) < float(hole_diameter_mil) * 0.95
-            and abs(float(width_mil) / 0.0254 - float(height_mil))
-            <= max(0.05, float(height_mil) * 0.01)
-        ):
-            width_mil = _round(float(width_mil) / 0.0254)
-            width_mm = _round(mil_to_mm(float(width_mil))) if width_mil is not None else None
+        # Some EasyEDA builds report one pad dimension in millimetres while
+        # the other stays in mil (ELLIPSE pads and OVAL slot pads).  Repair
+        # only impossible geometry (pad cannot contain its own hole) and only
+        # when the converted aspect ratio stays plausible.
+        width_mil, height_mil = _repair_pad_units(
+            width_mil, height_mil, hole_diameter_mil, hole_height_mil
+        )
+        if width_mil is not None:
+            width_mm = _round(mil_to_mm(float(width_mil)))
+        if height_mil is not None:
+            height_mm = _round(mil_to_mm(float(height_mil)))
         parent_id = raw.get("parent_component_id")
         parent = component_by_id.get(str(parent_id)) if parent_id else None
         pads.append(

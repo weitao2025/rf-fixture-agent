@@ -162,9 +162,24 @@ class ProjectLoader:
         ``lceda-pro open`` normalises the ``.eprj3`` entry on disk (CRLF to LF),
         so opening the user's real project would silently rewrite it.  The
         default path therefore opens a throwaway copy and leaves the source
-        byte-identical.
+        byte-identical.  ``lceda-pro`` occasionally stalls on open/invoke; a
+        fresh session on the same project succeeds, so one timeout retry keeps
+        read-only parsing reliable.
         """
 
+        last_error: CliCommandError | None = None
+        for attempt in range(2):
+            try:
+                return self._open_snapshot_once(entry, options)
+            except CliCommandError as exc:
+                last_error = exc
+                timed_out = "timeout_s" in (exc.details or {})
+                if attempt == 1 or not timed_out:
+                    raise
+        assert last_error is not None
+        raise last_error
+
+    def _open_snapshot_once(self, entry: Path, options: LoadOptions) -> DesignSnapshot:
         if not options.isolate_source:
             with self.session_factory(self.cli, entry) as session:
                 return self.extractor.extract(session, entry, include_drc=options.include_drc)
@@ -297,6 +312,7 @@ class ProjectLoader:
                 entry,
                 self.cli,
                 max_problems=options.max_validation_problems,
+                allow_legacy_pcb=True,
             )
         except CliUnavailableError:
             raise

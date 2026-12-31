@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,11 +34,35 @@ class RunWorkspace:
         return target
 
 
+def _document_editor_version(path: Path) -> str | None:
+    """EasyEDA version recorded in a document's DOCHEAD, if present."""
+
+    try:
+        with path.open("r", encoding="utf-8", errors="ignore") as handle:
+            head = handle.read(4096)
+    except OSError:
+        return None
+    match = re.search(r'"editVersion"\s*:\s*"(\d+\.\d+\.\d+)', head)
+    return match.group(1) if match else None
+
+
+def _current_editor_version(cli: LcedaCli) -> str | None:
+    """Normalised editor version reported by the installed CLI, if available."""
+
+    try:
+        info = cli.doctor_info()
+    except Exception:
+        return None
+    match = re.match(r"(\d+\.\d+\.\d+)", str((info or {}).get("bridgeVersion") or ""))
+    return match.group(1) if match else None
+
+
 def validate_project_sources(
     entry_file: str | Path,
     cli: LcedaCli,
     *,
     max_problems: int = 200,
+    allow_legacy_pcb: bool = False,
 ) -> list[dict[str, Any]]:
     """Run ``format validate`` on every source document in a folder project."""
 
@@ -71,6 +96,26 @@ def validate_project_sources(
             }
             if int(lenient_summary.get("error") or 0) > 0 or not lenient_value.get("ok", False):
                 if path.suffix.lower() in PCB_SUFFIXES:
+                    doc_version = _document_editor_version(path)
+                    current_version = (
+                        _current_editor_version(cli) if allow_legacy_pcb else None
+                    )
+                    if (
+                        allow_legacy_pcb
+                        and doc_version is not None
+                        and (current_version is None or doc_version != current_version)
+                    ):
+                        record["tolerated"] = True
+                        record["tolerated_errors"] = int(lenient_summary.get("error") or 0)
+                        record["document_editor_version"] = doc_version
+                        record["current_editor_version"] = current_version
+                        record["tolerated_reason"] = (
+                            f"PCB 文档由 EasyEDA {doc_version} 保存，当前 CLI 为 "
+                            f"{current_version or '未知版本'}，跨版本 schema/引用差异只读容忍并记录告警；"
+                            "写入类命令仍会严格拦截"
+                        )
+                        results.append(record)
+                        continue
                     raise ProjectValidationError(
                         f"工程源文件格式校验失败: {path}",
                         details=record,

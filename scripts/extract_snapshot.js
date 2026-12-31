@@ -93,16 +93,35 @@ function getPadRow(pad, parentComponentId) {
     holeWidth = null;
     holeHeight = null;
   }
-  // Some EasyEDA projects return ELLIPSE pad width in millimetres while the
-  // height stays in mil (e.g. ['ELLIPSE', 1.75, 68.9] for a round 1.75 mm pad).
-  // A pad narrower than its own drill is physically impossible, so repair that
-  // case when the width/height ratio confirms the millimetre value.
-  if (shapeType === 'ELLIPSE' && width > 0 && height > 0) {
-    const mmPerMil = 0.0254;
-    const widthAsMil = width / mmPerMil;
-    const looksLikeMm = Math.abs(widthAsMil - height) <= Math.max(0.05, height * 0.01);
-    if (looksLikeMm && (!holeWidth || width < holeWidth)) {
-      width = widthAsMil;
+  // Some EasyEDA builds return one pad dimension in millimetres while the
+  // other stays in mil (seen on ELLIPSE pads and on OVAL slot pads, e.g.
+  // ['OVAL', 1.2, 70.9] for a 1.2 x 1.8 mm slot pad with a 0.8 x 1.2 mm
+  // slot).  A pad that cannot contain its own hole is physically impossible;
+  // convert the offending dimension when the resulting aspect ratio is
+  // plausible and the annular ring becomes non-negative.
+  if (width > 0 && height > 0 && holeWidth > 0) {
+    const holeHeightValue = holeHeight && holeHeight > 0 ? holeHeight : holeWidth;
+    const ringMil = (w, h) => Math.max(
+      Math.min(w - holeWidth, h - holeHeightValue),
+      Math.min(w - holeHeightValue, h - holeWidth)
+    ) / 2;
+    if (ringMil(width, height) < 0) {
+      const milPerMm = 1 / 0.0254;
+      const plausible = (a, b) => a > 0 && b > 0 && a / b <= 10 && b / a <= 10;
+      const candidates = [];
+      const scaledWidth = width * milPerMm;
+      if (plausible(scaledWidth, height) && ringMil(scaledWidth, height) >= 0) {
+        candidates.push({ width: scaledWidth, height, ring: ringMil(scaledWidth, height) });
+      }
+      const scaledHeight = height * milPerMm;
+      if (plausible(scaledHeight, width) && ringMil(width, scaledHeight) >= 0) {
+        candidates.push({ width, height: scaledHeight, ring: ringMil(width, scaledHeight) });
+      }
+      if (candidates.length) {
+        candidates.sort((a, b) => a.ring - b.ring);
+        width = candidates[0].width;
+        height = candidates[0].height;
+      }
     }
   }
   return {

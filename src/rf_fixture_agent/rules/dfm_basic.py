@@ -10,6 +10,11 @@ from .base import board_bbox_mm, clamp01, is_test_pad, severity_from_score
 
 RULE_ID = "dfm_basic"
 
+# Comparisons use a 1-micron numeric tolerance: EDA coordinates are stored in
+# mil and converted to mm, so values exactly on a threshold (e.g. 0.30 mm
+# board-edge margin, 3.2 mm mounting hole) otherwise fail by float rounding.
+_MM_EPS = 1e-3
+
 
 def _finding(
     *,
@@ -76,9 +81,9 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
         width = float(line.get("width") or 0.0)
         if width <= 0:
             continue
-        if width < min_trace:
+        if width < min_trace - _MM_EPS:
             narrow_groups.setdefault(round(width, 2), []).append(line)
-        elif width > max_trace:
+        elif width > max_trace + _MM_EPS:
             wide_groups.setdefault(round(width, 2), []).append(line)
 
     def _line_group_finding(
@@ -142,7 +147,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
             "y": round(float(pad.get("y") or 0), 2),
             "unit": "mil",
         }
-        if is_test_pad(pad, config) and diameter_mm < min_pad:
+        if is_test_pad(pad, config) and diameter_mm < min_pad - _MM_EPS:
             score = 55.0 + clamp01((min_pad - diameter_mm) / max(min_pad, 1e-9)) * 45.0
             findings.append(
                 _finding(
@@ -157,7 +162,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                     rules=rules,
                 )
             )
-        elif is_test_pad(pad, config) and diameter_mm > max_pad:
+        elif is_test_pad(pad, config) and diameter_mm > max_pad + _MM_EPS:
             score = 45.0 + clamp01((diameter_mm - max_pad) / max(max_pad, 1e-9)) * 55.0
             findings.append(
                 _finding(
@@ -190,7 +195,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                 y_mm - bbox[1] - half_y,
                 bbox[3] - y_mm - half_y,
             )
-            if edge_distance < min_edge:
+            if edge_distance < min_edge - _MM_EPS:
                 score = 55.0 + clamp01((min_edge - edge_distance) / max(min_edge, 1e-9)) * 45.0
                 findings.append(
                     _finding(
@@ -211,6 +216,10 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
     for pad in snapshot.pads:
         if not pad.get("plated", True):
             continue
+        if not str(pad.get("net") or "").strip():
+            # Netless plated holes are mechanical mounting holes; a zero
+            # annular ring (pad == drill) is intentional there.
+            continue
         hole_w_mil = float(pad.get("hole_diameter") or 0.0)
         if hole_w_mil <= 0:
             continue
@@ -226,7 +235,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
             min(width_mil - hole_h_mil, height_mil - hole_w_mil),
         ) / 2.0
         annular = ring_mil * 0.0254
-        if annular < min_pad_annular - 1e-9:
+        if annular < min_pad_annular - _MM_EPS:
             pad_ring_hits.append(
                 {
                     "margin": annular,
@@ -272,7 +281,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                 edge_margin((float(coords[0]), float(coords[1])), half),
                 edge_margin((float(coords[2]), float(coords[3])), half),
             )
-            if margin < min_edge:
+            if margin < min_edge - _MM_EPS:
                 edge_hits.append(
                     {
                         "margin": margin,
@@ -294,7 +303,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                 edge_margin((float(coords[0]), float(coords[1])), half),
                 edge_margin((float(coords[2]), float(coords[3])), half),
             )
-            if margin < min_edge:
+            if margin < min_edge - _MM_EPS:
                 edge_hits.append(
                     {
                         "margin": margin,
@@ -307,6 +316,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                     }
                 )
     edge_kind_labels = {"track": "走线", "arc": "圆弧走线", "via": "过孔"}
+    via_ring_hits: list[dict[str, Any]] = []
     via_drill_hits: list[dict[str, Any]] = []
 
     for via in snapshot.vias:
@@ -315,28 +325,17 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
         if diameter_mm <= 0 or hole_mm <= 0:
             continue
         annular = (diameter_mm - hole_mm) / 2.0
-        if annular < min_annular:
-            score = 60.0 + clamp01((min_annular - annular) / max(min_annular, 1e-9)) * 40.0
-            findings.append(
-                _finding(
-                    score=score,
-                    reason=f"过孔 {via.get('id')} 最小环宽约 {annular:.3f} mm，低于 DFM 最小 {min_annular:.2f} mm。",
-                    recommendation="增大过孔盘或减小钻孔；确认板厂最小环宽和钻孔能力。",
-                    coordinates=[
-                        {
-                            "x": round(float(via.get("x") or 0), 2),
-                            "y": round(float(via.get("y") or 0), 2),
-                            "unit": "mil",
-                        }
-                    ],
-                    primitive_ids=[str(via.get("id"))],
-                    nets=[str(via.get("net") or "")],
-                    layer_ids=[],
-                    metrics={"annular_ring_mm": round(annular, 4), "minimum_mm": min_annular},
-                    rules=rules,
-                )
+        if annular < min_annular - _MM_EPS:
+            via_ring_hits.append(
+                {
+                    "margin": annular,
+                    "id": str(via.get("id")),
+                    "net": str(via.get("net") or ""),
+                    "x": round(float(via.get("x") or 0), 2),
+                    "y": round(float(via.get("y") or 0), 2),
+                }
             )
-        if hole_mm < min_via_drill - 1e-9:
+        if hole_mm < min_via_drill - _MM_EPS:
             via_drill_hits.append(
                 {
                     "margin": hole_mm,
@@ -348,7 +347,7 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
             )
         if bbox and via.get("x") is not None and via.get("y") is not None:
             margin = edge_margin((float(via["x"]), float(via["y"])), diameter_mm / 2.0)
-            if margin < min_edge:
+            if margin < min_edge - _MM_EPS:
                 edge_hits.append(
                     {
                         "margin": margin,
@@ -360,6 +359,27 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
                         "y": round(float(via["y"]), 2),
                     }
                 )
+
+    if via_ring_hits:
+        via_ring_hits.sort(key=lambda item: item["margin"])
+        worst = via_ring_hits[0]
+        score = 60.0 + clamp01((min_annular - worst["margin"]) / max(min_annular, 1e-9)) * 40.0
+        findings.append(
+            _finding(
+                score=score,
+                reason=(
+                    f"{len(via_ring_hits)} 个过孔最小环宽低于 DFM 最小 {min_annular:.2f} mm"
+                    f"（最差为过孔 {worst['id']}，环宽约 {worst['margin']:.3f} mm）。"
+                ),
+                recommendation="增大过孔盘或减小钻孔；确认板厂最小环宽和钻孔能力。",
+                coordinates=[{"x": worst["x"], "y": worst["y"], "unit": "mil"}],
+                primitive_ids=[item["id"] for item in via_ring_hits[:20]],
+                nets=sorted({item["net"] for item in via_ring_hits if item["net"]})[:20],
+                layer_ids=[],
+                metrics={"count": len(via_ring_hits), "worst_mm": round(worst["margin"], 4), "minimum_mm": min_annular},
+                rules=rules,
+            )
+        )
 
     if via_drill_hits:
         via_drill_hits.sort(key=lambda item: item["margin"])

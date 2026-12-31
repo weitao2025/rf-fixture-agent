@@ -6,7 +6,7 @@
 
 | 测试层级 | 测试文件 / 命令 | 覆盖内容 | 结果 | 证据 |
 | --- | --- | --- | --- | --- |
-| 全量单元测试 | `$env:PYTHONPATH="src"; python -X utf8 -m pytest -q` | 规则、解析、执行、报告、输入契约、安全门禁、自检用例、评审增强、四类动作执行链、CLI 子进程解码与标准输出 UTF-8（管道与文件重定向实测）、阻抗不连续（含坐标定位）、风险 CSV（含 BOM 输入）、LLM 意图消歧（含本地回环 HTTP 真实传输）、AI 流式解读/追问（本地回环 SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与模型预设、安装器复制/快捷方式/注册表/卸载、真实工程兼容（板框路径/ARC 词法/y 上边语义/旧版格式校验容忍）、DFM 扩展（板边、钻孔、PTH 环宽与槽孔、线宽聚合、矩形/旋转焊盘真实轴向边距）、射频网络正则收窄（排除 UART/CAN 的 TX/RX）、ELLIPSE 焊盘单位修复、VSS 地网、端口/探针范围收敛、无板框跳过板边、profile exclude_roles/默认 profile 隔离、提取超时重试、源工程只读隔离与临时副本元数据回映、GUI 桥接导出、四层 FCT 样例与组合改版 | **284 passed, 4 skipped, 2 xfailed** | pytest 终端输出 |
+| 全量单元测试 | `$env:PYTHONPATH="src"; python -X utf8 -m pytest -q` | 规则、解析、执行、报告、输入契约、安全门禁、自检用例、评审增强、四类动作执行链、CLI 子进程解码与标准输出 UTF-8（管道与文件重定向实测）、阻抗不连续（含坐标定位）、风险 CSV（含 BOM 输入）、LLM 意图消歧（含本地回环 HTTP 真实传输）、AI 流式解读/追问（本地回环 SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与模型预设、安装器复制/快捷方式/注册表/卸载、真实工程兼容（板框路径/ARC 词法/y 上边语义/旧版格式校验容忍）、DFM 扩展（板边、钻孔、PTH 环宽与槽孔、线宽聚合、矩形/旋转焊盘真实轴向边距）、射频网络正则收窄（排除 UART/CAN 的 TX/RX）、ELLIPSE 焊盘单位修复、VSS 地网、端口/探针范围收敛、无板框跳过板边、profile exclude_roles/默认 profile 隔离、提取超时重试（含 parse）、槽孔 OVAL 单位修复、DFM 1µm 容差/安装孔跳过/过孔环宽聚合、跨版本 PCB 只读宽容、源工程只读隔离与临时副本元数据回映、GUI 桥接导出、四层 FCT 样例与组合改版 | **293 passed, 4 skipped, 2 xfailed** | pytest 终端输出 |
 | A/B/C 虚拟板用例 | `python -X utf8 -m pytest -q tests\test_self_check_cases.py` | A 标准板、B 已知缺陷、C 残缺/冲突输入 | **3 passed** | `tests/test_self_check_cases.py` |
 | 评审增强专项 | `python -X utf8 -m pytest -q tests\test_assessment_enrichment.py` | 依据标签、不确定性、修改代价、规则冲突、HTML 渲染 | **9 passed** | `tests/test_assessment_enrichment.py` |
 | 输入契约 | `python -X utf8 -m pytest -q tests\test_auxiliary_inputs.py` | BOM CSV、点位 CSV、Gerber 清单、单位/网络/板框校验 | **8 passed** | `tests/test_auxiliary_inputs.py` |
@@ -18,7 +18,7 @@
 ### 1.1 当前全量测试输出
 
 ```text
-284 passed, 4 skipped, 2 xfailed
+293 passed, 4 skipped, 2 xfailed
 ```
 
 4 项 skipped 为 3 项真实 CLI 集成测试（默认跳过，设置 `RF_FIXTURE_AGENT_RUN_CLI_TESTS=1` 后启用）与 1 项仅在 Python 3.10 下运行的语法兼容检查；2 项 xfailed 为 D-18 ruff/mypy 静态基线（由 `tests/test_l0_static.py` 显式追踪，不阻塞交付）。

@@ -91,7 +91,7 @@ class RfFixtureAgent:
         run_id, run_dir = self._new_run_dir()
         source_hash = hash_tree(entry.parent)
         write_json(run_dir / "00_input" / "source_hash.json", source_hash)
-        format_validation = validate_project_sources(entry, self.cli)
+        format_validation = validate_project_sources(entry, self.cli, allow_legacy_pcb=True)
         write_json(run_dir / "00_input" / "format_validation.json", format_validation)
         # ``lceda-pro open`` rewrites the .eprj3 entry on disk (CRLF -> LF), so
         # a read-only analysis opens a throwaway copy and leaves the user's

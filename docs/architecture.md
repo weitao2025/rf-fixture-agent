@@ -278,7 +278,7 @@ EDA 会把同层铺铜优先级规范化为连续顺序。`pcb_PrimitivePour.cre
 
 ## 9. 测试矩阵
 
-- `pytest -q`：284 项通过、4 项跳过、2 项 xfail（D-18 静态基线）；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、AI 流式解读/追问与 `ai-analyze` NDJSON（含本地模拟 SSE 服务）、GUI 实时面板事件与模型预设、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径/ARC 词法/矩形 y 上边语义、旧版格式校验容忍）、DFM 扩展（板边净距、钻孔、PTH 环宽与槽孔、线宽聚合、矩形/旋转焊盘真实轴向边距）、射频网络正则收窄（不再把 UART/CAN 的 TX/RX 当射频网）、ELLIPSE 焊盘 mm/mil 修复、VSS 地网与端口/探针范围收敛、无板框板边跳过、profile exclude_roles 与默认 profile 隔离、提取超时重试、CLI 子进程解码与标准输出 UTF-8（管道与文件重定向）、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析（含源工程只读隔离与临时副本元数据回映）和执行模块。
+- `pytest -q`：293 项通过、4 项跳过、2 项 xfail（D-18 静态基线）；覆盖单位、意图、校验、十一条规则、阻抗不连续、间距/阻抗冲突门禁、数据完整性门禁、BOM/点位/Gerber 输入校验、A/B/C 自检用例、结论依据/修改代价/规则冲突、LLM 几何推理与意图消歧（含本地回环 HTTP 真实传输）、AI 流式解读/追问与 `ai-analyze` NDJSON（含本地模拟 SSE 服务）、GUI 实时面板事件与模型预设、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径/ARC 词法/矩形 y 上边语义、旧版格式校验容忍）、DFM 扩展（板边净距、钻孔、PTH 环宽与槽孔、线宽聚合、矩形/旋转焊盘真实轴向边距）、射频网络正则收窄（不再把 UART/CAN 的 TX/RX 当射频网）、ELLIPSE 焊盘 mm/mil 修复、VSS 地网与端口/探针范围收敛、无板框板边跳过、profile exclude_roles 与默认 profile 隔离、提取超时重试（含 ProjectLoader.parse）、槽孔 OVAL 单位修复、DFM 1µm 容差与安装孔跳过、过孔环宽聚合、跨版本 PCB 只读宽容、CLI 子进程解码与标准输出 UTF-8（管道与文件重定向）、风险 CSV 与 GUI 桥接导出、差分、安全门禁、HTML 报告、工程加载解析（含源工程只读隔离与临时副本元数据回映）和执行模块。
 - 以上测试只依赖 `.eprj3`、示例工程与本机 `lceda-pro`；不依赖 HFSS/ADS/CST/TDR 等外部软件或仪器。
 - `python -m rf_fixture_agent doctor`：CLI 桥接可用性。
 - `python -m rf_fixture_agent analyze --project ...`：真实基线读取和报告生成。

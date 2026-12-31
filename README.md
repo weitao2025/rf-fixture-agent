@@ -339,7 +339,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`284 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义、矩形/旋转焊盘真实轴向边距）、射频网络命名正则（不再把 UART/CAN 的 TX/RX 当射频网）、ELLIPSE 焊盘 mm/mil 混用修复、VSS 地网、端口仅认 RF 网络 J 焊盘与连接器（排除 SMA 二极管封装）、探针仅评估 RF/声明测试点、无板框不合成板边、profile exclude_roles、默认 profile 隔离、EDA 超时自动重试。
+当前本机验证结果：`293 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义、矩形/旋转焊盘真实轴向边距）、射频网络命名正则（不再把 UART/CAN 的 TX/RX 当射频网）、ELLIPSE 焊盘 mm/mil 混用修复、VSS 地网、端口仅认 RF 网络 J 焊盘与连接器（排除 SMA 二极管封装）、探针仅评估 RF/声明测试点、无板框不合成板边、profile exclude_roles、默认 profile 隔离、EDA 超时自动重试（含 `parse`/加载器）、槽孔 OVAL 焊盘单位修复、DFM 1 µm 容差与无网络安装孔跳过、过孔环宽聚合、跨版本 PCB 只读宽容。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 
@@ -387,6 +387,13 @@ python -X utf8 -m pytest -q tests\test_fct_probe_fixture.py::test_real_cli_fct_c
 - 三块板的解析板框与 README/工程验收记录完全一致（88.9×50.8、98.5×74.0、85.6×54.0 mm；HNU 的 28 焊盘 / 9 网络 / 2 个 0.30 mm 钻孔 / 0.274 mm 环宽与项目自带 Gerbonara 回读一致）；修复后 `risk` 均为 **0 条、数据完整**；
 - 修复 8 类真实问题：① EDA 对 ELLIPSE 焊盘宽度返回 mm、高度返回 mil（ESP32-S3 曾误报 85 个通孔环宽负值 CRITICAL）；② 地网增加 `VSS`（CyberCard 不再被标成缺地网）；③ 通用板 `J*` 焊盘仅 RF 网络才算端口；④ `SMA` 封装需排除 DO-214 二极管（H610 最终仅剩 3 条真实 DFM）；⑤ 探针规则仅评估 RF 网络或 profile 声明的测试点；⑥ 无板框工程不再拿焊盘外框当板边（11 个 CBB 模块从数十条虚假 CRITICAL 归零，并如实报 `MISSING_BOARD_OUTLINE`）；⑦ 板级 profile 支持 `exclude_roles`（HNU 的 NFC 线圈 `ANT` 可排除 rf，带 profile 为 0 条）；⑧ 默认 GSM 夹具 profile 不再套用到无关工程；
 - 健壮性：EDA 偶发卡顿时只读分析自动换新会话重试一次，关闭失败时 `session abort` 兜底；H610 在 300 s 超时后重试成功并输出 3 条真实 DFM。
+
+### 9.5 大型多层板、AI 开源板与跨版本工程（第五轮）
+
+用 EthBridge（GPL-3.0，4 层，PCB 为 EasyEDA 3.2.184 保存）、OpenEMG V1.0B（MIT，4 层肌电板）、easyboard ×2（Apache-2.0，AI 生成板）、USB-Hub-2.0、Volti、Proxmark3 SI3（6 层、16,718 段走线、951 过孔，PCB 为 4.1.123 保存）继续验证，详见 [docs/real-project-validation-round5.md](docs/real-project-validation-round5.md)。要点：
+
+- 修复 6 类问题：① 槽孔 **OVAL 焊盘**同样存在 mm/mil 单位错位（USB-Hub 8 个、OpenEMG 4 个假环宽 CRITICAL），单位修复推广到所有带孔焊盘并要求还原后长宽比 ≤ 10:1；② 无网络安装孔（EthBridge 4 个、X86-PC 9 个）不再套用环宽规则；③ DFM 阈值比较加 1 µm 容差（EthBridge 9 条 0.2997–0.3 mm 板边线不再误报）；④ 过孔环宽改为整板聚合（Proxmark3 709→36 条）；⑤ 只读 `parse/analyze` 对与当前 CLI 编辑器版本不一致的 PCB 文档容忍并记录告警（EthBridge 3.2.184、Proxmark3 4.1.123），版本一致仍严格拦截；⑥ `parse` 也加入 EDA 超时重试；
+- 修复后：EthBridge 2→0 条、USB-Hub 8 环宽→0 条、OpenEMG 11→10 条（余 10 条为真实规则输出：`RF1` IPEX 天线 6 mil≈73.3 Ω、8 条测试点避让、1 条地回流）、easyboard ×2 与 Volti 0 条；回归 X86-PC 5→4 条、H610 仍 3 条（均为真实 DFM）。
 
 ## 10. 安全与边界
 

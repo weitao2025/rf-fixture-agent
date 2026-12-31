@@ -1,0 +1,369 @@
+{
+  "ethbridge": {
+    "source": "https://github.com/BaLuoBiYa/EthBridge_Hardware (GPL-3.0)",
+    "parse": "ok (PCB 3.2.184 legacy tolerated)",
+    "notes": "multi-protocol industrial Ethernet bridge, 4-layer",
+    "counts": {
+      "layers": 262,
+      "copper_layers": 4,
+      "nets": 147,
+      "components": 215,
+      "pads": 800,
+      "tracks": 1779,
+      "track_lines": 1777,
+      "track_arcs": 2,
+      "polylines": 1,
+      "pours": 13,
+      "vias": 343
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": -100.0,
+      "max_x": 90.0,
+      "max_y": -30.0,
+      "width": 90.0,
+      "height": 70.0
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": false,
+      "data_gaps": [
+        "MISSING_STACKUP"
+      ],
+      "snapshot_counts": {
+        "layers": 262,
+        "nets": 147,
+        "components": 215,
+        "pads": 800,
+        "lines": 1777,
+        "arcs": 2,
+        "polylines": 1,
+        "pours": 13,
+        "vias": 343
+      },
+      "samples": []
+    }
+  },
+  "openemg": {
+    "source": "https://github.com/makoshan/OpenEMG (MIT)",
+    "parse": "ok",
+    "notes": "multi-channel sEMG mainboard V1.0B, 4-layer, RF1 is a real IPEX antenna net",
+    "counts": {
+      "layers": 262,
+      "copper_layers": 4,
+      "nets": 110,
+      "components": 139,
+      "pads": 482,
+      "tracks": 967,
+      "track_lines": 958,
+      "track_arcs": 9,
+      "polylines": 2,
+      "pours": 19,
+      "vias": 267
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 46.0,
+      "max_y": 36.5,
+      "width": 46.0,
+      "height": 36.5
+    },
+    "risk": {
+      "findings": 10,
+      "by_rule": {
+        "impedance_50ohm": 1,
+        "test_point_clearance": 8,
+        "ground_return_continuity": 1
+      },
+      "by_severity": {
+        "CRITICAL": 1,
+        "HIGH": 1,
+        "MEDIUM": 6,
+        "LOW": 1,
+        "INFO": 1
+      },
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 262,
+        "nets": 110,
+        "components": 139,
+        "pads": 482,
+        "lines": 958,
+        "arcs": 9,
+        "polylines": 2,
+        "pours": 19,
+        "vias": 267
+      },
+      "samples": [
+        "CRITICAL:impedance_50ohm:RF1 第 1 层走线宽度 6.0 mil，按 microstrip 一阶模型估算 Z0≈73.3 Ω，偏离 50.0 Ω 目标 46.6%（允许 ±10.0%）。",
+        "HIGH:test_point_clearance:测试点 1（$4N116）周围避让不足；与不同网络 LINE 2bf8c6c132b4b51b（$4N115）净距仅 0.17 mm；与最近测试点净距 0.20 mm。",
+        "MEDIUM:test_point_clearance:测试点 1（$4N124）周围避让不足；与不同网络 PAD ff3529585eca9efce2（$4N115）净距仅 0.20 mm；与最近测试点净距 0.20 mm。",
+        "MEDIUM:test_point_clearance:测试点 1（SWDIO_STM）周围避让不足；与不同网络 VIA d6071366a5fcbd0d（DRDY_EMG1）净距仅 0.21 mm；与最近测试点净距 0.66 mm。"
+      ]
+    }
+  },
+  "easyboard_ch340": {
+    "source": "https://github.com/gjjjjjjjjjy/easyboard (Apache-2.0)",
+    "parse": "ok",
+    "notes": "AI-generated CH340 3V3 mini board",
+    "counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 11,
+      "components": 10,
+      "pads": 54,
+      "tracks": 114,
+      "track_lines": 114,
+      "track_arcs": 0,
+      "polylines": 1,
+      "pours": 2,
+      "vias": 32
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 22.504,
+      "max_y": 16.612,
+      "width": 22.504,
+      "height": 16.612
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 11,
+        "components": 10,
+        "pads": 54,
+        "lines": 114,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 32
+      },
+      "samples": []
+    }
+  },
+  "easyboard_aht20": {
+    "source": "https://github.com/gjjjjjjjjjy/easyboard (Apache-2.0)",
+    "parse": "ok",
+    "notes": "AI-generated AHT20 node board",
+    "counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 15,
+      "components": 25,
+      "pads": 120,
+      "tracks": 212,
+      "track_lines": 212,
+      "track_arcs": 0,
+      "polylines": 1,
+      "pours": 2,
+      "vias": 91
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 32.004,
+      "max_y": 24.003,
+      "width": 32.004,
+      "height": 24.003
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 15,
+        "components": 25,
+        "pads": 120,
+        "lines": 212,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 91
+      },
+      "samples": []
+    }
+  },
+  "usbhub": {
+    "source": "https://github.com/xunjra/USB-Hub-2.0 (no LICENSE, local read-only)",
+    "parse": "ok",
+    "notes": "SL2.1A 4-port USB2 hub, 2-layer",
+    "counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 20,
+      "components": 20,
+      "pads": 91,
+      "tracks": 214,
+      "track_lines": 214,
+      "track_arcs": 0,
+      "polylines": 1,
+      "pours": 2,
+      "vias": 7
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 85.6,
+      "max_y": 53.98,
+      "width": 85.6,
+      "height": 53.98
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 20,
+        "components": 20,
+        "pads": 91,
+        "lines": 214,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 7
+      },
+      "samples": []
+    }
+  },
+  "volti": {
+    "source": "https://github.com/julienchavas/Volti (no LICENSE, local read-only)",
+    "parse": "ok",
+    "notes": "Volti mainboard entry (multi-PCB project selects pcbs[0])",
+    "counts": {
+      "layers": 289,
+      "copper_layers": 2,
+      "nets": 83,
+      "components": 87,
+      "pads": 375,
+      "tracks": 596,
+      "track_lines": 596,
+      "track_arcs": 0,
+      "polylines": 1,
+      "pours": 7,
+      "vias": 66
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": -34.694,
+      "max_x": 85.0,
+      "max_y": 35.306,
+      "width": 85.0,
+      "height": 70.0
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 289,
+        "nets": 83,
+        "components": 87,
+        "pads": 375,
+        "lines": 596,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 7,
+        "vias": 66
+      },
+      "samples": []
+    }
+  },
+  "proxmark3_si3": {
+    "source": "https://github.com/Dingtaiqi/proxmark3-card (no LICENSE, local read-only; only eprj3 + pcb fetched)",
+    "parse": "ok (PCB 4.1.123 minor-version tolerated)",
+    "counts": {
+      "layers": 264,
+      "copper_layers": 6,
+      "nets": 202,
+      "components": 300,
+      "pads": 1142,
+      "tracks": 16718,
+      "track_lines": 16718,
+      "track_arcs": 0,
+      "polylines": 9,
+      "pours": 10,
+      "vias": 951
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 85.6,
+      "max_y": 54.0,
+      "width": 85.6,
+      "height": 54.0
+    },
+    "risk": {
+      "findings": 36,
+      "by_rule": {
+        "impedance_discontinuity": 4,
+        "dfm_basic": 8,
+        "impedance_50ohm": 5,
+        "test_point_clearance": 16,
+        "probe_interference": 1,
+        "rf_high_current_crosstalk": 1,
+        "ground_return_continuity": 1
+      },
+      "by_severity": {
+        "CRITICAL": 4,
+        "HIGH": 4,
+        "MEDIUM": 16,
+        "LOW": 12
+      },
+      "data_complete": true,
+      "snapshot_counts": {
+        "layers": 264,
+        "nets": 202,
+        "components": 300,
+        "pads": 1142,
+        "lines": 16718,
+        "arcs": 0,
+        "polylines": 9,
+        "pours": 10,
+        "vias": 951
+      },
+      "samples": [
+        "CRITICAL:impedance_discontinuity:NRF_3V3 的换层过孔 1d27570685a1ffd0 的地回流完整性不足：最近 GND 过孔 2.34 mm，超过 2.00 mm 要求。",
+        "CRITICAL:impedance_discontinuity:NRF_3V3 的换层过孔 5c00b833a4ae7368 的地回流完整性不足：最近 GND 过孔 3.48 mm，超过 2.00 mm 要求。",
+        "CRITICAL:impedance_discontinuity:NRF_3V3 的换层过孔 4bf490948e3aa0c5 的地回流完整性不足：最近 GND 过孔 2.15 mm，超过 2.00 mm 要求。",
+        "CRITICAL:dfm_basic:684 个过孔最小环宽低于 DFM 最小 0.10 mm（最差为过孔 cda224b5f0f32231，环宽约 0.051 mm）。",
+        "HIGH:impedance_discontinuity:NRF_3V3 在第 1 层存在线宽突变：10.2 mil 接 3.7 mil，宽度比 2.77（阈值 1.50）。",
+        "HIGH:impedance_50ohm:NRF_3V3 第 17 层走线宽度 5.7 mil，按 stripline 一阶模型估算 Z0≈66.7 Ω，偏离 50.0 Ω 目标 33.4%（允许 ±10.0%）。"
+      ],
+      "notes": "before via-ring aggregation: 709 findings (674 per-via annular findings)"
+    }
+  },
+  "regression_after_fixes": {
+    "X86-PC": {
+      "findings": 4,
+      "by_rule": {
+        "dfm_basic": 4
+      },
+      "note": "was 5 before netless mounting-slot skip"
+    },
+    "H610": {
+      "findings": 3,
+      "by_rule": {
+        "dfm_basic": 3
+      },
+      "note": "unchanged; PTH ring count 11->10 because one netless mounting hole skipped"
+    }
+  }
+}
