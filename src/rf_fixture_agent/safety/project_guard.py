@@ -34,6 +34,17 @@ class RunWorkspace:
         return target
 
 
+# PCB validation codes that indicate schema/reference-intelligence gaps from
+# third-party writers (agent-generated boards) or editor version drift.  They
+# never block a read-only analysis; write paths keep strict validation.
+_READONLY_TOLERABLE_PCB_CODES = {
+    "SCHEMA_REQUIRED",
+    "REF_DANGLING",
+    "COMPANION_MISSING",
+    "REF_UNVERIFIABLE",
+}
+
+
 def _document_editor_version(path: Path) -> str | None:
     """EasyEDA version recorded in a document's DOCHEAD, if present."""
 
@@ -100,20 +111,36 @@ def validate_project_sources(
                     current_version = (
                         _current_editor_version(cli) if allow_legacy_pcb else None
                     )
-                    if (
+                    version_mismatch = (
                         allow_legacy_pcb
                         and doc_version is not None
                         and (current_version is None or doc_version != current_version)
-                    ):
+                    )
+                    strict_codes = {str(code) for code in (summary.get("byCode") or {})}
+                    schema_gap = (
+                        allow_legacy_pcb
+                        and bool(strict_codes)
+                        and strict_codes <= _READONLY_TOLERABLE_PCB_CODES
+                    )
+                    if version_mismatch or schema_gap:
                         record["tolerated"] = True
                         record["tolerated_errors"] = int(lenient_summary.get("error") or 0)
-                        record["document_editor_version"] = doc_version
-                        record["current_editor_version"] = current_version
-                        record["tolerated_reason"] = (
-                            f"PCB 文档由 EasyEDA {doc_version} 保存，当前 CLI 为 "
-                            f"{current_version or '未知版本'}，跨版本 schema/引用差异只读容忍并记录告警；"
-                            "写入类命令仍会严格拦截"
-                        )
+                        record["strict_error_codes"] = sorted(strict_codes)
+                        if version_mismatch:
+                            record["document_editor_version"] = doc_version
+                            record["current_editor_version"] = current_version
+                            record["tolerated_reason"] = (
+                                f"PCB 文档由 EasyEDA {doc_version} 保存，当前 CLI 为 "
+                                f"{current_version or '未知版本'}，跨版本 schema/引用差异只读容忍并记录告警；"
+                                "写入类命令仍会严格拦截"
+                            )
+                        else:
+                            record["tolerated_reason"] = (
+                                "PCB 文档由第三方工具生成（缺少 "
+                                + ", ".join(sorted(strict_codes))
+                                + " 类字段/引用），只读分析容忍并记录告警；"
+                                "写入类命令仍会严格拦截"
+                            )
                         results.append(record)
                         continue
                     raise ProjectValidationError(

@@ -210,3 +210,65 @@ def test_loader_retries_once_after_timeout(tmp_path, config):
     snapshot = loader._open_snapshot(entry, LoadOptions(isolate_source=False))
     assert snapshot == "snapshot-ok"
     assert calls["n"] == 2
+
+
+class _SchemaGapCli(_FailingCli):
+    """Validator that reports only third-party schema-gap codes in strict mode."""
+
+    def validate_file(self, path, *, lenient: bool = False, max_problems: int = 100):
+        return {
+            "ok": True,
+            "value": {
+                "ok": False,
+                "summary": {
+                    "error": 1 if lenient else 36,
+                    "warning": 36 if lenient else 1,
+                    "info": 1,
+                    "byCode": {
+                        "REF_DANGLING": 1,
+                        "COMPANION_MISSING": 1,
+                        "REF_UNVERIFIABLE": 1,
+                        "SCHEMA_REQUIRED": 35,
+                    },
+                },
+                "problems": [],
+            },
+        }
+
+
+def test_third_party_schema_gap_pcb_tolerated_for_read_only(tmp_path):
+    entry = _legacy_project(tmp_path, "4.1.128")
+    records = validate_project_sources(entry, _SchemaGapCli(), allow_legacy_pcb=True)
+    assert records[0]["tolerated"] is True
+    assert set(records[0]["strict_error_codes"]) <= {
+        "SCHEMA_REQUIRED",
+        "REF_DANGLING",
+        "COMPANION_MISSING",
+        "REF_UNVERIFIABLE",
+    }
+    assert "第三方工具生成" in records[0]["tolerated_reason"]
+
+
+class _FatalCodeCli(_FailingCli):
+    """Validator that reports a structurally fatal code in strict mode."""
+
+    def validate_file(self, path, *, lenient: bool = False, max_problems: int = 100):
+        return {
+            "ok": True,
+            "value": {
+                "ok": False,
+                "summary": {
+                    "error": 2,
+                    "warning": 0,
+                    "info": 0,
+                    "byCode": {"SCHEMA_REQUIRED": 1, "TRUNCATED_RECORD": 1},
+                },
+                "problems": [],
+            },
+        }
+
+
+def test_fatal_pcb_error_code_still_hard_fails_for_read_only(tmp_path):
+    entry = _legacy_project(tmp_path, "4.1.128")
+    with pytest.raises(ProjectValidationError):
+        validate_project_sources(entry, _FatalCodeCli(), allow_legacy_pcb=True)

@@ -1,0 +1,649 @@
+{
+  "game_machine": {
+    "source": "https://github.com/lovely-him/esp32-s31-game-machine (CERN-OHL-P-2.0)",
+    "note": "repo ships an empty PCB stub (312-byte DOCHEAD+META only); tool reports 5 data gaps, 0 findings",
+    "parse": {
+      "counts": {
+        "layers": 260,
+        "copper_layers": 2,
+        "nets": 0,
+        "components": 0,
+        "pads": 0,
+        "tracks": 0,
+        "track_lines": 0,
+        "track_arcs": 0,
+        "polylines": 0,
+        "pours": 0,
+        "vias": 0
+      },
+      "board_bbox_mm": {},
+      "warnings": 1
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": false,
+      "data_gaps": [
+        "MISSING_NETS",
+        "MISSING_PADS",
+        "MISSING_TRACKS",
+        "MISSING_GROUND_NET",
+        "MISSING_BOARD_OUTLINE"
+      ],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 0,
+        "components": 0,
+        "pads": 0,
+        "lines": 0,
+        "arcs": 0,
+        "polylines": 0,
+        "pours": 0,
+        "vias": 0
+      },
+      "samples": []
+    }
+  },
+  "nucleo_daq": {
+    "source": "https://github.com/michael-QQ7/nucleo-g474re-dual-channel-daq (no LICENSE, local read-only)",
+    "note": "two-channel DAQ shield for NUCLEO-G474RE, review-complete layout",
+    "parse": {
+      "counts": {
+        "layers": 260,
+        "copper_layers": 2,
+        "nets": 14,
+        "components": 23,
+        "pads": 81,
+        "tracks": 68,
+        "track_lines": 68,
+        "track_arcs": 0,
+        "polylines": 3,
+        "pours": 2,
+        "vias": 133
+      },
+      "board_bbox_mm": {
+        "min_x": -6.0,
+        "min_y": -2.54,
+        "max_x": 52.0,
+        "max_y": 50.8,
+        "width": 58.0,
+        "height": 53.34
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 14,
+        "components": 23,
+        "pads": 81,
+        "lines": 68,
+        "arcs": 0,
+        "polylines": 3,
+        "pours": 2,
+        "vias": 133
+      },
+      "samples": []
+    }
+  },
+  "music_player": {
+    "source": "https://github.com/iyangming/esp32-music-player (no LICENSE file, local read-only)",
+    "note": "ESP32 portable music player; 2-layer",
+    "parse": {
+      "counts": {
+        "layers": 260,
+        "copper_layers": 2,
+        "nets": 51,
+        "components": 61,
+        "pads": 274,
+        "tracks": 1017,
+        "track_lines": 1017,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 150
+      },
+      "board_bbox_mm": {
+        "min_x": 25.4,
+        "min_y": 25.4,
+        "max_x": 97.4,
+        "max_y": 73.4,
+        "width": 72.0,
+        "height": 48.0
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 51,
+        "components": 61,
+        "pads": 274,
+        "lines": 1017,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 150
+      },
+      "samples": []
+    }
+  },
+  "dupont_esp32": {
+    "source": "https://github.com/xzx071115-bit/DupontZero (local read-only)",
+    "note": "ESP32 30P 900mil castellated core board example; 2 CRITICAL edge findings are real (TYPE-C-31-M-12 shield legs beyond board outline)",
+    "parse": {
+      "counts": {
+        "layers": 260,
+        "copper_layers": 2,
+        "nets": 29,
+        "components": 3,
+        "pads": 46,
+        "tracks": 0,
+        "track_lines": 0,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "board_bbox_mm": {
+        "min_x": 26.924,
+        "min_y": 15.494,
+        "max_x": 54.356,
+        "max_y": 65.786,
+        "width": 27.432,
+        "height": 50.292
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 2,
+      "by_rule": {
+        "dfm_basic": 2
+      },
+      "by_severity": {
+        "CRITICAL": 2
+      },
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 29,
+        "components": 3,
+        "pads": 46,
+        "lines": 0,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "samples": [
+        "CRITICAL:dfm_basic:焊盘 2 到板边净距仅 -0.58 mm，低于 DFM 最小 0.30 mm。",
+        "CRITICAL:dfm_basic:焊盘 3 到板边净距仅 -0.58 mm，低于 DFM 最小 0.30 mm。"
+      ]
+    }
+  },
+  "dupont_stm32": {
+    "source": "https://github.com/xzx071115-bit/DupontZero (local read-only)",
+    "note": "STM32 40P core board example, 4-layer; parse ok, risk pending (EDA spawn blocked by sandbox WMIC blacklist)",
+    "parse": {
+      "counts": {
+        "layers": 262,
+        "copper_layers": 4,
+        "nets": 8,
+        "components": 15,
+        "pads": 77,
+        "tracks": 69,
+        "track_lines": 69,
+        "track_arcs": 0,
+        "polylines": 57,
+        "pours": 2,
+        "vias": 46
+      },
+      "board_bbox_mm": {
+        "min_x": 8.433,
+        "min_y": 3.302,
+        "max_x": 73.863,
+        "max_y": 78.994,
+        "width": 65.43,
+        "height": 75.692
+      },
+      "warnings": 0
+    },
+    "risk": null
+  },
+  "flow_c1_555": {
+    "source": "https://github.com/linxi27667/agent-eda-flow (extension LICENSE)",
+    "note": "agent-built 555 + Type-C breath LED demo",
+    "parse": {
+      "counts": {
+        "layers": 260,
+        "copper_layers": 2,
+        "nets": 8,
+        "components": 10,
+        "pads": 26,
+        "tracks": 0,
+        "track_lines": 0,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "board_bbox_mm": {
+        "min_x": 0.0,
+        "min_y": 0.0,
+        "max_x": 40.64,
+        "max_y": 25.4,
+        "width": 40.64,
+        "height": 25.4
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 8,
+        "components": 10,
+        "pads": 26,
+        "lines": 0,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "samples": []
+    }
+  },
+  "flow_c2_faulty": {
+    "source": "https://github.com/linxi27667/agent-eda-flow",
+    "note": "intentionally faulty 4-layer EMC audit board: tool reports 2 CRITICAL ground-return (0% coverage, 0 GND vias) + 2 INFO impedance-uncomputable",
+    "parse": {
+      "counts": {
+        "layers": 262,
+        "copper_layers": 4,
+        "nets": 8,
+        "components": 12,
+        "pads": 28,
+        "tracks": 4,
+        "track_lines": 4,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 2
+      },
+      "board_bbox_mm": {
+        "min_x": 0.0,
+        "min_y": 0.0,
+        "max_x": 55.88,
+        "max_y": 35.56,
+        "width": 55.88,
+        "height": 35.56
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 4,
+      "by_rule": {
+        "ground_return_continuity": 2,
+        "impedance_50ohm": 2
+      },
+      "by_severity": {
+        "CRITICAL": 2,
+        "INFO": 2
+      },
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 262,
+        "nets": 8,
+        "components": 12,
+        "pads": 28,
+        "lines": 4,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 2
+      },
+      "samples": [
+        "CRITICAL:ground_return_continuity:ANT_FEED 沿线地铜覆盖率 0.0%，8.1 mm 范围内检测到 0 个 GND 过孔（要求密度 2.0 个/10mm），铜面跳变比例 0.0%。",
+        "CRITICAL:ground_return_continuity:ANT_MAIN 沿线地铜覆盖率 0.0%，10.8 mm 范围内检测到 0 个 GND 过孔（要求密度 2.0 个/10mm），铜面跳变比例 0.0%。",
+        "INFO:impedance_50ohm:ANT_FEED 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。",
+        "INFO:impedance_50ohm:ANT_MAIN 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。"
+      ]
+    }
+  },
+  "flow_c2_fixed": {
+    "source": "https://github.com/linxi27667/agent-eda-flow",
+    "note": "fixed revision: 151 tracks / 12 vias; tool reports 1 MEDIUM (48.6% coverage, 1 via) — clear faulty-vs-fixed separation",
+    "parse": {
+      "counts": {
+        "layers": 262,
+        "copper_layers": 4,
+        "nets": 8,
+        "components": 13,
+        "pads": 30,
+        "tracks": 151,
+        "track_lines": 151,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 12
+      },
+      "board_bbox_mm": {
+        "min_x": 0.0,
+        "min_y": 0.0,
+        "max_x": 55.88,
+        "max_y": 35.56,
+        "width": 55.88,
+        "height": 35.56
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 3,
+      "by_rule": {
+        "ground_return_continuity": 1,
+        "impedance_50ohm": 2
+      },
+      "by_severity": {
+        "MEDIUM": 1,
+        "INFO": 2
+      },
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 262,
+        "nets": 8,
+        "components": 13,
+        "pads": 30,
+        "lines": 151,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 12
+      },
+      "samples": [
+        "MEDIUM:ground_return_continuity:ANT_FEED 沿线地铜覆盖率 48.6%，13.7 mm 范围内检测到 1 个 GND 过孔（要求密度 2.0 个/10mm），铜面跳变比例 5.6%。",
+        "INFO:impedance_50ohm:ANT_FEED 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。",
+        "INFO:impedance_50ohm:ANT_MAIN 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。"
+      ]
+    }
+  },
+  "flow_c3_rev_a": {
+    "source": "https://github.com/linxi27667/agent-eda-flow",
+    "note": "industrial IO rev A (2 tracks, outline only)",
+    "parse": {
+      "counts": {
+        "layers": 260,
+        "copper_layers": 2,
+        "nets": 6,
+        "components": 6,
+        "pads": 18,
+        "tracks": 2,
+        "track_lines": 2,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "board_bbox_mm": {
+        "min_x": 0.0,
+        "min_y": 0.0,
+        "max_x": 40.64,
+        "max_y": 22.86,
+        "width": 40.64,
+        "height": 22.86
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 6,
+        "components": 6,
+        "pads": 18,
+        "lines": 2,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "samples": []
+    }
+  },
+  "flow_c3_rev_b": {
+    "source": "https://github.com/linxi27667/agent-eda-flow",
+    "note": "rev B: risk ok 0 findings; parse hit a 300s EDA hang and the 420s outer timeout killed the retry",
+    "parse": null,
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 8,
+        "components": 7,
+        "pads": 20,
+        "lines": 5,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "samples": []
+    }
+  },
+  "flow_c4_before": {
+    "source": "https://github.com/linxi27667/agent-eda-flow",
+    "note": "4-layer IoT signoff before: 1 MEDIUM ground-return (60% coverage, 0 GND vias)",
+    "parse": {
+      "counts": {
+        "layers": 262,
+        "copper_layers": 4,
+        "nets": 10,
+        "components": 9,
+        "pads": 28,
+        "tracks": 9,
+        "track_lines": 9,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 1,
+        "vias": 1
+      },
+      "board_bbox_mm": {
+        "min_x": 0.0,
+        "min_y": 0.0,
+        "max_x": 60.96,
+        "max_y": 38.1,
+        "width": 60.96,
+        "height": 38.1
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 2,
+      "by_rule": {
+        "ground_return_continuity": 1,
+        "impedance_50ohm": 1
+      },
+      "by_severity": {
+        "MEDIUM": 1,
+        "INFO": 1
+      },
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 262,
+        "nets": 10,
+        "components": 9,
+        "pads": 28,
+        "lines": 9,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 1,
+        "vias": 1
+      },
+      "samples": [
+        "MEDIUM:ground_return_continuity:ANT_MAIN 沿线地铜覆盖率 60.0%，20.3 mm 范围内检测到 0 个 GND 过孔（要求密度 2.0 个/10mm），铜面跳变比例 33.3%。",
+        "INFO:impedance_50ohm:ANT_MAIN 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。"
+      ]
+    }
+  },
+  "flow_c4_after": {
+    "source": "https://github.com/linxi27667/agent-eda-flow",
+    "note": "after signoff: still 1 MEDIUM ground-return (59.1%, 0 GND vias) — real residual issue in the demo board",
+    "parse": {
+      "counts": {
+        "layers": 262,
+        "copper_layers": 4,
+        "nets": 10,
+        "components": 9,
+        "pads": 28,
+        "tracks": 8,
+        "track_lines": 8,
+        "track_arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 2
+      },
+      "board_bbox_mm": {
+        "min_x": 0.0,
+        "min_y": 0.0,
+        "max_x": 60.96,
+        "max_y": 38.1,
+        "width": 60.96,
+        "height": 38.1
+      },
+      "warnings": 0
+    },
+    "risk": {
+      "findings": 2,
+      "by_rule": {
+        "ground_return_continuity": 1,
+        "impedance_50ohm": 1
+      },
+      "by_severity": {
+        "MEDIUM": 1,
+        "INFO": 1
+      },
+      "data_complete": true,
+      "data_gaps": [],
+      "snapshot_counts": {
+        "layers": 262,
+        "nets": 10,
+        "components": 9,
+        "pads": 28,
+        "lines": 8,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 2,
+        "vias": 2
+      },
+      "samples": [
+        "MEDIUM:ground_return_continuity:ANT_MAIN 沿线地铜覆盖率 59.1%，18.6 mm 范围内检测到 0 个 GND 过孔（要求密度 2.0 个/10mm），铜面跳变比例 33.3%。",
+        "INFO:impedance_50ohm:ANT_MAIN 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。"
+      ]
+    }
+  },
+  "pulse_c1_usb555": {
+    "source": "https://github.com/sakurajh/CircuitPulse-Agent (README only)",
+    "note": "PCB is a stub (outline + nets only, 0 pads); parse failed strict validation -> read-only schema-gap tolerance added this round; risk reports MISSING_PADS",
+    "parse": null,
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": false,
+      "data_gaps": [
+        "MISSING_PADS"
+      ],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 3,
+        "components": 0,
+        "pads": 0,
+        "lines": 3,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "samples": []
+    }
+  },
+  "pulse_c2_buck": {
+    "source": "https://github.com/sakurajh/CircuitPulse-Agent",
+    "note": "same stub pattern; buck demo with intentional bug lives on schematic only",
+    "parse": null,
+    "risk": {
+      "findings": 0,
+      "by_rule": {},
+      "by_severity": {},
+      "data_complete": false,
+      "data_gaps": [
+        "MISSING_PADS"
+      ],
+      "snapshot_counts": {
+        "layers": 260,
+        "nets": 4,
+        "components": 0,
+        "pads": 0,
+        "lines": 5,
+        "arcs": 0,
+        "polylines": 1,
+        "pours": 0,
+        "vias": 0
+      },
+      "samples": []
+    }
+  },
+  "pulse_c3_lpf": {
+    "source": "https://github.com/sakurajh/CircuitPulse-Agent",
+    "note": "schematic-only: tool reports clear missing_pcb_index error",
+    "parse": null,
+    "risk": null
+  },
+  "environment": {
+    "eda_cold_start_blocked": "sandbox Program Blacklist intercepts WMIC.exe which the lceda-pro CLI needs to spawn its server copy; warm reuse of a running editor worked until orphan editors were killed",
+    "pending": [
+      "dupont_stm32 risk",
+      "flow_c3_rev_b parse",
+      "runtime A/B probe of pad rotation semantics (relativeAngle not consumed for third-party boards)"
+    ]
+  },
+  "findings_this_round": {
+    "fixed": [
+      "read-only parse now tolerates third-party schema-gap PCBs (SCHEMA_REQUIRED/REF_DANGLING/COMPANION_MISSING/REF_UNVERIFIABLE) with recorded warnings; write paths keep strict validation"
+    ],
+    "open": [
+      "pad effective rotation lost for third-party-generated boards (source relativeAngle not reflected by runtime getState_Rotation); affects edge-margin precision only (-0.58 vs -0.28 mm on dupont Type-C), violation verdict unchanged"
+    ],
+    "confirmed_correct": [
+      "empty PCB stub -> 5 data gaps reported honestly (game_machine)",
+      "schematic-only project -> clear missing_pcb_index error (pulse c3-c6)",
+      "faulty vs fixed EMC audit boards clearly separated (flow_c2)"
+    ]
+  }
+}

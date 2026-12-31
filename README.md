@@ -339,7 +339,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`293 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义、矩形/旋转焊盘真实轴向边距）、射频网络命名正则（不再把 UART/CAN 的 TX/RX 当射频网）、ELLIPSE 焊盘 mm/mil 混用修复、VSS 地网、端口仅认 RF 网络 J 焊盘与连接器（排除 SMA 二极管封装）、探针仅评估 RF/声明测试点、无板框不合成板边、profile exclude_roles、默认 profile 隔离、EDA 超时自动重试（含 `parse`/加载器）、槽孔 OVAL 焊盘单位修复、DFM 1 µm 容差与无网络安装孔跳过、过孔环宽聚合、跨版本 PCB 只读宽容。
+当前本机验证结果：`295 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义、矩形/旋转焊盘真实轴向边距）、射频网络命名正则（不再把 UART/CAN 的 TX/RX 当射频网）、ELLIPSE 焊盘 mm/mil 混用修复、VSS 地网、端口仅认 RF 网络 J 焊盘与连接器（排除 SMA 二极管封装）、探针仅评估 RF/声明测试点、无板框不合成板边、profile exclude_roles、默认 profile 隔离、EDA 超时自动重试（含 `parse`/加载器）、槽孔 OVAL 焊盘单位修复、DFM 1 µm 容差与无网络安装孔跳过、过孔环宽聚合、跨版本 PCB 只读宽容、第三方生成文件只读 schema 容差。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 
@@ -394,6 +394,15 @@ python -X utf8 -m pytest -q tests\test_fct_probe_fixture.py::test_real_cli_fct_c
 
 - 修复 6 类问题：① 槽孔 **OVAL 焊盘**同样存在 mm/mil 单位错位（USB-Hub 8 个、OpenEMG 4 个假环宽 CRITICAL），单位修复推广到所有带孔焊盘并要求还原后长宽比 ≤ 10:1；② 无网络安装孔（EthBridge 4 个、X86-PC 9 个）不再套用环宽规则；③ DFM 阈值比较加 1 µm 容差（EthBridge 9 条 0.2997–0.3 mm 板边线不再误报）；④ 过孔环宽改为整板聚合（Proxmark3 709→36 条）；⑤ 只读 `parse/analyze` 对与当前 CLI 编辑器版本不一致的 PCB 文档容忍并记录告警（EthBridge 3.2.184、Proxmark3 4.1.123），版本一致仍严格拦截；⑥ `parse` 也加入 EDA 超时重试；
 - 修复后：EthBridge 2→0 条、USB-Hub 8 环宽→0 条、OpenEMG 11→10 条（余 10 条为真实规则输出：`RF1` IPEX 天线 6 mil≈73.3 Ω、8 条测试点避让、1 条地回流）、easyboard ×2 与 Volti 0 条；回归 X86-PC 5→4 条、H610 仍 3 条（均为真实 DFM）。
+
+### 9.6 真实产品板、核心板与第三方生成文件（第六轮）
+
+用 ESP32-S31 掌机（CERN-OHL-P-2.0）、NUCLEO-G474RE 双通道 DAQ 扩展板、ESP32 音乐播放机、DupontZero ESP32/STM32 核心板、agent-eda-flow 四组改版样板、CircuitPulse 六个案例共 15 个新工程继续验证，详见 [docs/real-project-validation-round6.md](docs/real-project-validation-round6.md)。要点：
+
+- 真实硬件板零误报：NUCLEO DAQ（14 网络/81 焊盘/133 过孔）与 ESP32 音乐播放机（51 网络/274 焊盘/1017 走线）均为 **0 条、数据完整**；
+- 修复 1 类不一致：只读 `parse` 对第三方工具生成的 PCB（缺 `SCHEMA_REQUIRED` 字段、`REF_DANGLING` 引用）硬失败而 `risk` 能通过 → 只读路径对白名单错误码容忍并记录告警，其他错误码与写入路径仍严格；
+- 开放问题 1 个：第三方生成工程的焊盘 `relativeAngle` 不被运行时消费（EDA 保存的工程正常），影响板边净距数值精度（−0.58 vs −0.28 mm）而非越界判定；
+- 行为证实正确：空 PCB 存根如实报 5 个数据缺口、仅原理图工程清晰报 `missing_pcb_index`、故意故障板 vs 修复板的地回流发现 2 CRITICAL vs 1 MEDIUM 区分明确。
 
 ## 10. 安全与边界
 
