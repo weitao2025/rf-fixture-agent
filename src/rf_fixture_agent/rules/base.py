@@ -359,33 +359,79 @@ def parallel_candidates(
 ) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     copper_layers = copper_layers or [1, 2]
-    for a in segments_a:
+    b_list = list(segments_b)
+    if not b_list:
+        return result
+    a_list = list(segments_a)
+    if not a_list:
+        return result
+    # Spatial grid over B so large boards (tens of thousands of segments per
+    # net) do not pay O(Na * Nb) full overlap checks.  A candidate pair must
+    # have bounding boxes within reach = gap + (w_a + w_b) / 2 on both axes.
+    max_width = 0.0
+    for item in list(a_list) + b_list:
+        width = float(item.get("width_mm") or 0.0)
+        if width > max_width:
+            max_width = width
+    reach_max = max_edge_gap_mm + max_width + 1e-6
+    cell = max(5.0, reach_max)
+    grid: dict[tuple[int, int], list[tuple[dict[str, Any], tuple[float, float, float, float], float, float, float, float, float]]] = {}
+    for b in b_list:
+        seg_b = _segment_mm(b)
+        width_b = float(b.get("width_mm") or 0.0)
+        item = (
+            b,
+            seg_b,
+            min(seg_b[0], seg_b[2]),
+            max(seg_b[0], seg_b[2]),
+            min(seg_b[1], seg_b[3]),
+            max(seg_b[1], seg_b[3]),
+            width_b,
+        )
+        for gx in range(math.floor(item[2] / cell), math.floor(item[3] / cell) + 1):
+            for gy in range(math.floor(item[4] / cell), math.floor(item[5] / cell) + 1):
+                grid.setdefault((gx, gy), []).append(item)
+
+    for a in a_list:
         seg_a = _segment_mm(a)
-        for b in segments_b:
-            if a.get("id") == b.get("id"):
-                continue
-            seg_b = _segment_mm(b)
-            overlap, center = parallel_overlap(seg_a, seg_b, angle_tol_deg=angle_tol_deg)
-            if overlap < min_parallel_length_mm:
-                continue
-            edge_gap = center - (float(a.get("width_mm") or 0) + float(b.get("width_mm") or 0)) / 2.0
-            if edge_gap > max_edge_gap_mm:
-                continue
-            mid = (
-                (seg_a[0] + seg_a[2] + seg_b[0] + seg_b[2]) / 4.0,
-                (seg_a[1] + seg_a[3] + seg_b[1] + seg_b[3]) / 4.0,
-            )
-            result.append(
-                {
-                    "a": a,
-                    "b": b,
-                    "parallel_length_mm": overlap,
-                    "center_distance_mm": center,
-                    "edge_gap_mm": max(0.0, edge_gap),
-                    "midpoint_mm": mid,
-                    "layer_relation": layer_relation(a.get("layer"), b.get("layer"), copper_layers),
-                }
-            )
+        width_a = float(a.get("width_mm") or 0.0)
+        reach = max_edge_gap_mm + (width_a + max_width) / 2.0 + 1e-6
+        ax0, ax1 = min(seg_a[0], seg_a[2]), max(seg_a[0], seg_a[2])
+        ay0, ay1 = min(seg_a[1], seg_a[3]), max(seg_a[1], seg_a[3])
+        rx0, rx1, ry0, ry1 = ax0 - reach, ax1 + reach, ay0 - reach, ay1 + reach
+        seen: set[int] = set()
+        for gx in range(math.floor(rx0 / cell), math.floor(rx1 / cell) + 1):
+            for gy in range(math.floor(ry0 / cell), math.floor(ry1 / cell) + 1):
+                for item in grid.get((gx, gy), ()):
+                    if id(item[0]) in seen:
+                        continue
+                    seen.add(id(item[0]))
+                    b, seg_b, bx0, bx1, by0, by1, width_b = item
+                    if a.get("id") == b.get("id"):
+                        continue
+                    if bx1 < rx0 or bx0 > rx1 or by1 < ry0 or by0 > ry1:
+                        continue
+                    overlap, center = parallel_overlap(seg_a, seg_b, angle_tol_deg=angle_tol_deg)
+                    if overlap < min_parallel_length_mm:
+                        continue
+                    edge_gap = center - (width_a + width_b) / 2.0
+                    if edge_gap > max_edge_gap_mm:
+                        continue
+                    mid = (
+                        (seg_a[0] + seg_a[2] + seg_b[0] + seg_b[2]) / 4.0,
+                        (seg_a[1] + seg_a[3] + seg_b[1] + seg_b[3]) / 4.0,
+                    )
+                    result.append(
+                        {
+                            "a": a,
+                            "b": b,
+                            "parallel_length_mm": overlap,
+                            "center_distance_mm": center,
+                            "edge_gap_mm": max(0.0, edge_gap),
+                            "midpoint_mm": mid,
+                            "layer_relation": layer_relation(a.get("layer"), b.get("layer"), copper_layers),
+                        }
+                    )
     return result
 
 

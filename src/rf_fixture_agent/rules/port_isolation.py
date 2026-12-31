@@ -33,6 +33,22 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
     segments = snapshot.trace_segments_mm()
     geometry = ground_geometry(snapshot)
     return_search_radius = float((rules.get("rf_port_ground") or {}).get("via_search_radius_mm", 3.0))
+    # Index segments by net once: a large board with hundreds of ports and
+    # tens of thousands of segments otherwise repeats an O(N) scan per pair.
+    segments_by_net: dict[str, list[dict[str, Any]]] = {}
+    for segment in segments:
+        segments_by_net.setdefault(str(segment.get("net") or ""), []).append(segment)
+    ground_distance: dict[str, float | None] = {}
+    for port in ports:
+        if port["net"]:
+            ground_distance[port["id"]] = nearest_ground_distance_mm(
+                (port["x"], port["y"]),
+                geometry,
+                layer=port["layer"],
+            )
+    # The parallel-feed metric only depends on the unordered net pair; many
+    # ports share nets (e.g. 17 GND test pads on a motherboard), so cache it.
+    feed_cache: dict[tuple[str, str], tuple[float, float | None, float]] = {}
     findings: list[RiskFinding] = []
 
     for i, port_a in enumerate(ports):
@@ -49,32 +65,34 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
             parallel_length = 0.0
             feed_gap = None
             if port_a["net"] and port_b["net"]:
-                segs_a = [s for s in segments if s["net"] == port_a["net"]]
-                segs_b = [s for s in segments if s["net"] == port_b["net"]]
-                candidates = parallel_candidates(
-                    segs_a,
-                    segs_b,
-                    max_edge_gap_mm=max_gap,
-                    min_parallel_length_mm=min_len,
-                    angle_tol_deg=angle_tol,
+                key = (
+                    (port_a["net"], port_b["net"])
+                    if port_a["net"] <= port_b["net"]
+                    else (port_b["net"], port_a["net"])
                 )
-                if candidates:
-                    best = max(candidates, key=lambda item: item["parallel_length_mm"])
-                    parallel_length = best["parallel_length_mm"]
-                    feed_gap = best["edge_gap_mm"]
-                    feed_score = clamp01(parallel_length / reference_len)
+                cached = feed_cache.get(key)
+                if cached is None:
+                    segs_a = segments_by_net.get(key[0], [])
+                    segs_b = segments_by_net.get(key[1], [])
+                    candidates = parallel_candidates(
+                        segs_a,
+                        segs_b,
+                        max_edge_gap_mm=max_gap,
+                        min_parallel_length_mm=min_len,
+                        angle_tol_deg=angle_tol,
+                    )
+                    if candidates:
+                        best = max(candidates, key=lambda item: item["parallel_length_mm"])
+                        parallel_length = best["parallel_length_mm"]
+                        feed_gap = best["edge_gap_mm"]
+                        feed_score = clamp01(parallel_length / reference_len)
+                    cached = (parallel_length, feed_gap, feed_score)
+                    feed_cache[key] = cached
+                parallel_length, feed_gap, feed_score = cached
             shared_return_ground = False
             if port_a["net"] and port_b["net"] and port_a["net"] != port_b["net"]:
-                near_a = nearest_ground_distance_mm(
-                    (port_a["x"], port_a["y"]),
-                    geometry,
-                    layer=port_a["layer"],
-                )
-                near_b = nearest_ground_distance_mm(
-                    (port_b["x"], port_b["y"]),
-                    geometry,
-                    layer=port_b["layer"],
-                )
+                near_a = ground_distance.get(port_a["id"])
+                near_b = ground_distance.get(port_b["id"])
                 shared_return_ground = (
                     near_a is not None
                     and near_b is not None

@@ -74,5 +74,8 @@ def test_pcb_validation_failure_still_blocks_loading(tmp_path: Path):
 
 def test_extract_snapshot_outline_parser_drops_path_tokens(project_root: Path):
     source = (project_root / "scripts" / "extract_snapshot.js").read_text(encoding="utf-8")
-    assert "polyline.path.filter(value => typeof value === 'number'" in source
-    assert "Number.isFinite(value)" in source
+    # Path tokens are walked explicitly: plain numeric filtering would let the
+    # ARC sweep-angle number shift every following x/y pair (X86-PC outline).
+    assert "walkFlatPath(polyline.path)" in source
+    assert "command === 'ARC' || command === 'CARC'" in source
+    assert "polyline.path.filter(value => typeof value === 'number'" not in source

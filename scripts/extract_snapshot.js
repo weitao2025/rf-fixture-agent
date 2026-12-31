@@ -24,6 +24,38 @@ function plain(value) {
   return String(value);
 }
 
+function walkFlatPath(path) {
+  // Flat EasyEDA paths interleave coordinates and command tokens, e.g.
+  // [x0, y0, 'L', x1, y1, 'ARC', angleDeg, ex, ey, ...].  ARC carries an extra
+  // sweep-angle number before its endpoint, so filtering all numeric values
+  // and pairing them would shift every following x/y pair.  Walk the token
+  // stream instead: coordinate pairs are points, ARC contributes its endpoint.
+  const points = [];
+  const isNumber = value => typeof value === 'number' && Number.isFinite(value);
+  let index = 0;
+  while (index < path.length) {
+    const token = path[index];
+    if (isNumber(token) && index + 1 < path.length && isNumber(path[index + 1])) {
+      points.push({ x: token, y: path[index + 1] });
+      index += 2;
+      continue;
+    }
+    if (typeof token === 'string') {
+      const command = token.toUpperCase();
+      index += 1;
+      if (command === 'ARC' || command === 'CARC') {
+        if (isNumber(path[index]) && isNumber(path[index + 1]) && isNumber(path[index + 2])) {
+          points.push({ x: path[index + 1], y: path[index + 2] });
+          index += 3;
+        }
+      }
+      continue;
+    }
+    index += 1;
+  }
+  return points;
+}
+
 function getPadRow(pad, parentComponentId) {
   const shape = pad.getState_Pad ? pad.getState_Pad() : null;
   let shapeType = null;
@@ -42,6 +74,25 @@ function getPadRow(pad, parentComponentId) {
   const padType = typeof padTypeRaw === 'number'
     ? ['NORMAL', 'TEST', 'MARK_POINT'][padTypeRaw] || String(padTypeRaw)
     : (padTypeRaw || 'NORMAL');
+  let holeType = null;
+  let holeWidth = null;
+  let holeHeight = null;
+  try {
+    const hole = pad.getState_Hole ? pad.getState_Hole() : null;
+    if (Array.isArray(hole) && hole.length >= 2) {
+      holeType = String(hole[0] || '') || null;
+      holeWidth = finite(hole[1]);
+      holeHeight = hole.length >= 3 ? finite(hole[2]) : holeWidth;
+    } else if (hole && typeof hole === 'object') {
+      holeType = hole.holeType || hole.type || null;
+      holeWidth = finite(hole.width ?? hole.diameter ?? hole.holeDiameter);
+      holeHeight = finite(hole.height ?? hole.diameter ?? hole.holeDiameter);
+    }
+  } catch (error) {
+    holeType = null;
+    holeWidth = null;
+    holeHeight = null;
+  }
   return {
     id: String(pad.getState_PrimitiveId()),
     parent_component_id: parentComponentId || null,
@@ -56,6 +107,9 @@ function getPadRow(pad, parentComponentId) {
     height: height,
     pad_type: padType,
     plated: pad.getState_Metallization ? !!pad.getState_Metallization() : false,
+    hole_type: holeType,
+    hole_diameter: holeWidth,
+    hole_height: holeHeight,
     locked: pad.getState_PrimitiveLock ? !!pad.getState_PrimitiveLock() : false
   };
 }
@@ -71,9 +125,12 @@ try {
   // Older builds may not expose waitForReady; the retry loop below still helps.
 }
 let pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-for (let attempt = 0; (!pcbs || !pcbs.length) && attempt < 60; attempt += 1) {
-  // Reopening immediately after a save can briefly return an empty project
-  // tree while the editor is still indexing the copied .eprj3 folder.
+// Reopening immediately after a save can briefly return an empty project tree
+// while the editor is still indexing the copied .eprj3 folder.  Very large
+// boards (100 MB+ PC motherboards) can take 30-90 s to index, so wait on a
+// wall-clock budget instead of a fixed number of polls.
+const pcbWaitDeadline = Date.now() + 120000;
+while ((!pcbs || !pcbs.length) && Date.now() < pcbWaitDeadline) {
   await new Promise(resolve => setTimeout(resolve, 500));
   pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
 }
@@ -274,19 +331,18 @@ for (const polyline of polylines) {
   if (isOutline && polyline.path) {
     const points = [];
     if (Array.isArray(polyline.path) && typeof polyline.path[0] === 'number') {
-      // EasyEDA path arrays may embed command tokens, e.g. [x0, y0, 'L', x1, y1, ...].
-      // Keep every finite numeric coordinate in order and drop the command tokens so
-      // the x/y pairing never shifts; the Python loader uses the same best-effort rule.
-      const coords = polyline.path.filter(value => typeof value === 'number' && Number.isFinite(value));
-      for (let index = 0; index + 1 < coords.length; index += 2) {
-        points.push({ x: coords[index], y: coords[index + 1] });
-      }
+      // Numeric-first paths may embed 'L' / 'ARC' command tokens; walk the
+      // token stream so ARC's sweep-angle number never shifts the coordinates.
+      for (const point of walkFlatPath(polyline.path)) points.push(point);
     } else if (Array.isArray(polyline.path) && polyline.path[0] === 'R') {
       const x = Number(polyline.path[1]);
       const y = Number(polyline.path[2]);
       const width = Number(polyline.path[3]);
       const height = Number(polyline.path[4]);
-      points.push({ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height });
+      // EasyEDA rectangle paths use y as the TOP edge (max-y in document space):
+      // the rectangle extends DOWN to y - height.  Verified against DIMENSION
+      // records and the official easyeda-viewer renderer (collectPathPts).
+      points.push({ x, y }, { x: x + width, y }, { x: x + width, y: y - height }, { x, y: y - height });
     } else if (Array.isArray(polyline.path) && ['L', 'P'].includes(String(polyline.path[0]).toUpperCase())) {
       for (let index = 1; index + 1 < polyline.path.length; index += 2) {
         if (typeof polyline.path[index] === 'number' && typeof polyline.path[index + 1] === 'number') {
@@ -328,7 +384,7 @@ try {
   editorVersion = null;
 }
 
-return {
+const snapshotPayload = {
   project: {
     name: project && project.name,
     friendlyName: project && project.friendlyName,
@@ -373,3 +429,27 @@ return {
     },
   },
 };
+
+// Large boards (100 MB+ PC motherboards) can exceed the CLI's 8 MB invoke
+// result ceiling (RESULT_TOO_LARGE).  When the caller passes an absolute UTF-8
+// output path, write the snapshot through the editor file API and return only
+// a small acknowledgement; older clients without the API fall through to the
+// inline return value.
+if (args.outputFile && eda.sys_FileSystem && typeof eda.sys_FileSystem.saveFileToFileSystem === 'function') {
+  try {
+    const blob = new Blob([JSON.stringify(snapshotPayload)], { type: 'application/json' });
+    const saved = await eda.sys_FileSystem.saveFileToFileSystem(String(args.outputFile), blob);
+    if (saved) {
+      return {
+        ok: true,
+        snapshot_file: String(args.outputFile),
+        bytes: blob.size,
+        extraction_meta: snapshotPayload.extraction_meta,
+      };
+    }
+  } catch (error) {
+    // Fall through to the inline payload so small boards still work on
+    // clients where the file API is restricted.
+  }
+}
+return snapshotPayload;

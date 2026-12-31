@@ -88,8 +88,10 @@ def _pour(pour_id: str, net: str, layer: int, x: float, y: float, w: float, h: f
         "layer": layer,
         "name": pour_id,
         "priority": 0,
-        "outline": ["R", x, y, w, h, 0, 0],
-        "fills": [{"filled": True, "path": ["R", x, y, w, h, 0, 0]}],
+        # EasyEDA rectangle paths use y as the top edge: keep this helper's
+        # (x, y, w, h) = lower-left convention by converting to the top edge.
+        "outline": ["R", x, y + h, w, h, 0, 0],
+        "fills": [{"filled": True, "path": ["R", x, y + h, w, h, 0, 0]}],
     }
 
 

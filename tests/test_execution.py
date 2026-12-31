@@ -207,7 +207,7 @@ def test_verify_isolation_copper_pass_and_wrong_bounds(snapshot: DesignSnapshot)
             "name": "ISO_GSM_TX_VBAT",
             "priority": 5,
             "width": 8,
-            "outline": ["R", 400.0, 1090.95, 2600.0, 118.11, 0, 0],
+            "outline": ["R", 400.0, 1209.06, 2600.0, 118.11, 0, 0],
             "fills": [],
         }
     )
@@ -217,7 +217,7 @@ def test_verify_isolation_copper_pass_and_wrong_bounds(snapshot: DesignSnapshot)
             "net": "GND",
             "layer": 1,
             "x": 400.0,
-            "y": 1090.95,
+            "y": 1209.06,
             "width": 2600.0,
             "height": 118.11,
             "priority": 5,
@@ -346,7 +346,7 @@ def _build_after_snapshots(baseline: DesignSnapshot) -> list[DesignSnapshot]:
             "name": "ISO_GSM_TX_VBAT",
             "priority": 5,
             "width": 8,
-            "outline": ["R", 400.0, 1090.95, 2600.0, 118.11, 0, 0],
+            "outline": ["R", 400.0, 1209.06, 2600.0, 118.11, 0, 0],
             "fills": [],
         }
     )

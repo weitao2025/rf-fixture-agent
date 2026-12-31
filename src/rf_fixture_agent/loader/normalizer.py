@@ -4,6 +4,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
+from ..domain.geometry import flat_path_points
 from ..domain.models import DesignSnapshot
 from ..domain.units import mil_to_mm
 from .models import SCHEMA_ID, SCHEMA_VERSION
@@ -102,6 +103,8 @@ def _path_points_mil(path: Any) -> list[dict[str, float]]:
 
     if not isinstance(path, (list, tuple)) or len(path) < 3:
         return []
+    if isinstance(path[0], (int, float)) and not isinstance(path[0], bool):
+        return [{"x": x, "y": y} for x, y in flat_path_points(path)]
     command = str(path[0]).strip().upper()
     values = [
         value
@@ -110,11 +113,13 @@ def _path_points_mil(path: Any) -> list[dict[str, float]]:
     ]
     if command == "R" and len(values) >= 4:
         x, y, width, height = (float(values[index]) for index in range(4))
+        # EasyEDA rectangle paths use y as the top edge: the rectangle spans
+        # [y - height, y] in document space (y-up).
         return [
             {"x": x, "y": y},
             {"x": x + width, "y": y},
-            {"x": x + width, "y": y + height},
-            {"x": x, "y": y + height},
+            {"x": x + width, "y": y - height},
+            {"x": x, "y": y - height},
         ]
     if command in {"L", "P"}:
         usable = len(values) - (len(values) % 2)
@@ -293,6 +298,8 @@ def _normalise_pads(
         y_mil, y_mm = _mil_pair(raw.get("y"))
         width_mil, width_mm = _mil_pair(raw.get("width"))
         height_mil, height_mm = _mil_pair(raw.get("height"))
+        hole_diameter_mil, hole_diameter_mm = _mil_pair(raw.get("hole_diameter"))
+        hole_height_mil, hole_height_mm = _mil_pair(raw.get("hole_height"))
         parent_id = raw.get("parent_component_id")
         parent = component_by_id.get(str(parent_id)) if parent_id else None
         pads.append(
@@ -317,6 +324,11 @@ def _normalise_pads(
                 "pad_type": raw.get("pad_type") or "NORMAL",
                 "plated": bool(raw.get("plated", False)),
                 "through_hole": layer_id == 12,
+                "hole_type": raw.get("hole_type"),
+                "hole_diameter_mil": hole_diameter_mil,
+                "hole_diameter_mm": hole_diameter_mm,
+                "hole_height_mil": hole_height_mil,
+                "hole_height_mm": hole_height_mm,
                 "locked": bool(raw.get("locked", False)),
             }
         )

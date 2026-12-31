@@ -26,9 +26,11 @@ def test_case_a_standard_board_has_complete_data_and_no_critical_risk(config):
             pad["width"] = 20
             pad["height"] = 20
     snapshot.vias = [
-        {"id": "v_gnd_1", "net": "GND", "x": 1000, "y": 1250, "diameter": 20, "hole_diameter": 10},
-        {"id": "v_gnd_2", "net": "GND", "x": 2000, "y": 1250, "diameter": 20, "hole_diameter": 10},
-        {"id": "v_gnd_3", "net": "GND", "x": 3000, "y": 1250, "diameter": 20, "hole_diameter": 10},
+        # 12 mil (0.305 mm) drill keeps this reference board on standard fab rules;
+        # 10 mil (0.254 mm) is now flagged by the DFM drill check.
+        {"id": "v_gnd_1", "net": "GND", "x": 1000, "y": 1250, "diameter": 24, "hole_diameter": 12},
+        {"id": "v_gnd_2", "net": "GND", "x": 2000, "y": 1250, "diameter": 24, "hole_diameter": 12},
+        {"id": "v_gnd_3", "net": "GND", "x": 3000, "y": 1250, "diameter": 24, "hole_diameter": 12},
     ]
     assessment = RiskAssessor(config).assess(snapshot, use_llm=False).to_dict()
     summary = assessment["summary"]

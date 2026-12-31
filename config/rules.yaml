@@ -90,6 +90,8 @@ dfm_basic:
   min_test_pad_diameter_mm: 0.5
   max_test_pad_diameter_mm: 3.0
   min_annular_ring_mm: 0.10
+  min_pad_annular_ring_mm: 0.10
+  min_via_drill_mm: 0.20
   min_copper_to_edge_mm: 0.30
 
 scoring:

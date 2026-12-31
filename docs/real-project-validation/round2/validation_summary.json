@@ -1,0 +1,253 @@
+{
+  "RA6E2": {
+    "snapshot_counts": {
+      "layers": 289,
+      "copper_layers": 2,
+      "nets": 46,
+      "components": 35,
+      "pads": 175,
+      "tracks": 677,
+      "track_lines": 485,
+      "track_arcs": 192,
+      "polylines": 1,
+      "pours": 11,
+      "vias": 113
+    },
+    "board_bbox_mm": {
+      "min_x": 103.114,
+      "min_y": -78.74,
+      "max_x": 156.454,
+      "max_y": -55.88,
+      "width": 53.34,
+      "height": 22.86
+    },
+    "stackup_copper_layers": [
+      "Top Layer",
+      "Bottom Layer"
+    ],
+    "risk_total": 0,
+    "risk_by_rule": {},
+    "risk_by_severity": {},
+    "data_complete": true,
+    "data_gap_count": 0,
+    "rule_errors": [],
+    "dfm_findings": []
+  },
+  "H610": {
+    "snapshot_counts": {
+      "layers": 289,
+      "copper_layers": 6,
+      "nets": 1046,
+      "components": 1060,
+      "pads": 6529,
+      "tracks": 32427,
+      "track_lines": 32427,
+      "track_arcs": 0,
+      "polylines": 53,
+      "pours": 109,
+      "vias": 6646
+    },
+    "board_bbox_mm": {
+      "min_x": 94.107,
+      "min_y": -462.617,
+      "max_x": 274.06,
+      "max_y": -237.744,
+      "width": 179.953,
+      "height": 224.873
+    },
+    "stackup_copper_layers": [
+      "Top Layer",
+      "VCC02",
+      "GND03",
+      "S04",
+      "Gnd05",
+      "Bottom Layer"
+    ],
+    "risk_total": 412,
+    "risk_by_rule": {
+      "dfm_basic": 3,
+      "harmonic_coupling": 1,
+      "test_port_isolation": 407,
+      "impedance_50ohm": 1
+    },
+    "risk_by_severity": {
+      "CRITICAL": 23,
+      "HIGH": 22,
+      "MEDIUM": 188,
+      "LOW": 169,
+      "INFO": 10
+    },
+    "data_complete": false,
+    "data_gap_count": 1,
+    "rule_errors": [],
+    "dfm_findings": [
+      {
+        "severity": "CRITICAL",
+        "score": 100.0,
+        "reason": "11 个通孔焊盘最小环宽低于 DFM 最小 0.10 mm（最差为焊盘 G2，环宽约 -0.622 mm）。",
+        "metrics": {
+          "count": 11,
+          "worst_mm": -0.6223,
+          "minimum_mm": 0.1
+        }
+      },
+      {
+        "severity": "HIGH",
+        "score": 64.5,
+        "reason": "16 个过孔钻孔直径低于 DFM 最小 0.20 mm（最小约 0.15 mm，过孔 e53039）。",
+        "metrics": {
+          "count": 16,
+          "min_drill_mm": 0.1524,
+          "minimum_mm": 0.2
+        }
+      },
+      {
+        "severity": "MEDIUM",
+        "score": 56.2,
+        "reason": "1177 条走线宽度 3.5 mil，低于 DFM 最小线宽 4.0 mil（示例 e529）。",
+        "metrics": {
+          "width_mil": 3.5,
+          "minimum_mil": 4.0,
+          "count": 1177
+        }
+      }
+    ]
+  },
+  "X86-PC": {
+    "snapshot_counts": {
+      "layers": 284,
+      "copper_layers": 4,
+      "nets": 1103,
+      "components": 1066,
+      "pads": 6521,
+      "tracks": 37311,
+      "track_lines": 37303,
+      "track_arcs": 8,
+      "polylines": 43,
+      "pours": 94,
+      "vias": 4542
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": -224.365,
+      "max_x": 179.953,
+      "max_y": 0.508,
+      "width": 179.953,
+      "height": 224.873
+    },
+    "stackup_copper_layers": [
+      "Top Layer",
+      "VCC",
+      "GND",
+      "Bottom Layer"
+    ],
+    "risk_total": 480,
+    "risk_by_rule": {
+      "dfm_basic": 5,
+      "test_port_isolation": 475
+    },
+    "risk_by_severity": {
+      "CRITICAL": 20,
+      "HIGH": 26,
+      "MEDIUM": 168,
+      "LOW": 257,
+      "INFO": 9
+    },
+    "data_complete": true,
+    "data_gap_count": 0,
+    "rule_errors": [],
+    "dfm_findings": [
+      {
+        "severity": "CRITICAL",
+        "score": 100.0,
+        "reason": "9 个通孔焊盘最小环宽低于 DFM 最小 0.10 mm（最差为焊盘 1，环宽约 -0.000 mm）。",
+        "metrics": {
+          "count": 9,
+          "worst_mm": -0.0003,
+          "minimum_mm": 0.1
+        }
+      },
+      {
+        "severity": "HIGH",
+        "score": 62.5,
+        "reason": "29 条走线宽度 3.0 mil，低于 DFM 最小线宽 4.0 mil（示例 d68e143391fc9f11）。",
+        "metrics": {
+          "width_mil": 3.0,
+          "minimum_mil": 4.0,
+          "count": 29
+        }
+      },
+      {
+        "severity": "HIGH",
+        "score": 60.0,
+        "reason": "41 条走线宽度 3.2 mil，低于 DFM 最小线宽 4.0 mil（示例 9678c966ec9092ef）。",
+        "metrics": {
+          "width_mil": 3.2,
+          "minimum_mil": 4.0,
+          "count": 41
+        }
+      },
+      {
+        "severity": "MEDIUM",
+        "score": 56.2,
+        "reason": "11142 条走线宽度 3.5 mil，低于 DFM 最小线宽 4.0 mil（示例 1d55a7cbab51bd73）。",
+        "metrics": {
+          "width_mil": 3.5,
+          "minimum_mil": 4.0,
+          "count": 11142
+        }
+      },
+      {
+        "severity": "MEDIUM",
+        "score": 54.4,
+        "reason": "6 条走线宽度 393.7 mil，高于 DFM 最大线宽 200.0 mil（示例 2f8ae9a36d9562cf）。",
+        "metrics": {
+          "width_mil": 393.7,
+          "maximum_mil": 200.0,
+          "count": 6
+        }
+      }
+    ]
+  },
+  "official_4layer_badge": {
+    "snapshot_counts": {
+      "layers": 262,
+      "copper_layers": 4,
+      "nets": 74,
+      "components": 295,
+      "pads": 719,
+      "tracks": 2475,
+      "track_lines": 2475,
+      "track_arcs": 0,
+      "polylines": 5,
+      "pours": 4,
+      "vias": 380
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": -49.53,
+      "max_x": 96.52,
+      "max_y": 0.0,
+      "width": 96.52,
+      "height": 49.53
+    },
+    "stackup_copper_layers": [
+      "Top Layer",
+      "Inner1",
+      "Inner2",
+      "Bottom Layer"
+    ],
+    "risk_total": 0,
+    "risk_by_rule": {},
+    "risk_by_severity": {},
+    "data_complete": true,
+    "data_gap_count": 0,
+    "rule_errors": [],
+    "dfm_findings": []
+  },
+  "gps_tracker_default_profile": {
+    "risk_total": 0,
+    "highest_severity": "NONE",
+    "data_complete": true
+  }
+}

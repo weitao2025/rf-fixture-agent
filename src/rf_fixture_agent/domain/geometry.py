@@ -174,6 +174,53 @@ def sample_segment(segment: Segment, step_mm: float) -> list[Point]:
     ]
 
 
+def flat_path_points(tokens: object) -> list[Point]:
+    """Parse a flat EasyEDA path token stream into ``(x, y)`` points (mil).
+
+    Flat paths interleave coordinates and command tokens, e.g.
+    ``[x0, y0, "L", x1, y1, "ARC", angleDeg, ex, ey, ...]``.  ``ARC`` carries
+    an extra sweep-angle number before its endpoint, so filtering all numeric
+    values and pairing them would shift every following x/y pair (observed on
+    real motherboard outlines).  This walker keeps coordinate pairs as points
+    and uses each ARC endpoint, skipping the sweep angle.
+    """
+
+    if not isinstance(tokens, (list, tuple)):
+        return []
+
+    def is_number(value: object) -> bool:
+        return (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(float(value))
+        )
+
+    points: list[Point] = []
+    index = 0
+    total = len(tokens)
+    while index < total:
+        token = tokens[index]
+        if is_number(token) and index + 1 < total and is_number(tokens[index + 1]):
+            points.append((float(token), float(tokens[index + 1])))  # type: ignore[arg-type]
+            index += 2
+            continue
+        if isinstance(token, str):
+            command = token.strip().upper()
+            index += 1
+            if (
+                command in {"ARC", "CARC"}
+                and index + 2 < total
+                and all(is_number(tokens[index + offset]) for offset in range(3))
+            ):
+                points.append(
+                    (float(tokens[index + 1]), float(tokens[index + 2]))  # type: ignore[arg-type]
+                )
+                index += 3
+            continue
+        index += 1
+    return points
+
+
 def source_to_polygons(source: object) -> list[list[Point]]:
     """Best-effort conversion of EDA path arrays to mm polygons.
 
@@ -188,22 +235,23 @@ def source_to_polygons(source: object) -> list[list[Point]]:
     if isinstance(first, str):
         if first == "R" and len(source) >= 5:
             x, y, width, height = map(float, source[1:5])
+            # EasyEDA rectangle paths use y as the top edge: the rectangle
+            # spans [y - height, y] in document space (y-up).
             return [[
                 (mil_to_mm(x), mil_to_mm(y)),
                 (mil_to_mm(x + width), mil_to_mm(y)),
-                (mil_to_mm(x + width), mil_to_mm(y + height)),
-                (mil_to_mm(x), mil_to_mm(y + height)),
+                (mil_to_mm(x + width), mil_to_mm(y - height)),
+                (mil_to_mm(x), mil_to_mm(y - height)),
             ]]
         if first in {"ELLIPSE", "CIRCLE"} and len(source) >= 5:
             cx, cy, rx, ry = map(float, source[1:5])
             return [_ellipse_points(mil_to_mm(cx), mil_to_mm(cy), mil_to_mm(rx), mil_to_mm(ry))]
         return []
     if isinstance(first, (int, float)):
-        coords = [float(v) for v in source if isinstance(v, (int, float))]
-        if len(coords) < 4:
+        flat_points = flat_path_points(source)
+        if len(flat_points) < 2:
             return []
-        points = [(mil_to_mm(coords[i]), mil_to_mm(coords[i + 1])) for i in range(0, len(coords) - 1, 2)]
-        return [points]
+        return [[(mil_to_mm(x), mil_to_mm(y)) for x, y in flat_points]]
     if isinstance(first, list):
         polygons: list[list[Point]] = []
         for item in source:

@@ -493,8 +493,11 @@ class ActionPlanner:
                 min(max(ax1, ax2), max(bx1, bx2)),
             )
             x1, x2 = overlaps
-            y = center_y - width_mil / 2.0
-            rect = {"x": x1, "y": y, "width": max(x2 - x1, 1.0), "height": width_mil}
+            # EasyEDA's rectangle path ('R', x, y, w, h) uses y as the TOP edge:
+            # the copper spans [y - height, y].  Store y as that top edge so the
+            # strip stays centred on the gap between the two nets.
+            y_top = center_y + width_mil / 2.0
+            rect = {"x": x1, "y": y_top, "width": max(x2 - x1, 1.0), "height": width_mil}
         else:
             center_x = (ax1 + bx1) / 2.0
             overlaps = (
@@ -503,15 +506,15 @@ class ActionPlanner:
             )
             y1, y2 = overlaps
             x = center_x - width_mil / 2.0
-            rect = {"x": x, "y": y1, "width": width_mil, "height": max(y2 - y1, 1.0)}
+            rect = {"x": x, "y": y2, "width": width_mil, "height": max(y2 - y1, 1.0)}
 
         bbox = snapshot.board_bbox_mil
         if bbox:
             if (
                 rect["x"] < bbox[0]
-                or rect["y"] < bbox[1]
+                or rect["y"] > bbox[3]
                 or rect["x"] + rect["width"] > bbox[2]
-                or rect["y"] + rect["height"] > bbox[3]
+                or rect["y"] - rect["height"] < bbox[1]
             ):
                 raise PrecheckError("隔离地铜皮超出板框", details={"rect": rect})
 
@@ -523,7 +526,7 @@ class ActionPlanner:
                 if horizontal:
                     vias.append({"x": rect["x"] + rect["width"] * t, "y": center_y})
                 else:
-                    vias.append({"x": center_x, "y": rect["y"] + rect["height"] * t})
+                    vias.append({"x": center_x, "y": rect["y"] - rect["height"] * t})
 
         return {
             "op": "add_isolation_copper",

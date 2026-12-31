@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,12 +32,28 @@ class SnapshotExtractor:
         include_drc: bool = True,
     ) -> DesignSnapshot:
         entry = resolve_project_file(project_file)
-        response = session.invoke(
-            code_file=self.script,
-            args={"includeDrc": bool(include_drc)},
-            timeout_s=max(self.cli.invoke_timeout_ms / 1000.0, 180.0),
-        )
-        value = response.get("value")
+        timeout_s = max(self.cli.invoke_timeout_ms / 1000.0, 300.0)
+        # The CLI caps an invoke result at 8 MB; large boards (100 MB+ PCB
+        # sources) exceed that with RESULT_TOO_LARGE.  Pass a temporary output
+        # path so the bridge script can write the snapshot through the editor
+        # file API and return only a small acknowledgement.  Small boards on
+        # clients without the file API fall back to the inline return value.
+        with tempfile.TemporaryDirectory(prefix="rf-snapshot-") as tmp:
+            snapshot_file = Path(tmp) / "snapshot.json"
+            response = session.invoke(
+                code_file=self.script,
+                args={"includeDrc": bool(include_drc), "outputFile": str(snapshot_file)},
+                timeout_s=timeout_s,
+            )
+            value = response.get("value")
+            if isinstance(value, dict) and value.get("snapshot_file") and snapshot_file.is_file():
+                try:
+                    value = json.loads(snapshot_file.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise ProjectOpenError(
+                        "无法读取 CLI 快照临时文件",
+                        details={"file": str(snapshot_file), "error": str(exc)},
+                    ) from exc
         if not isinstance(value, dict):
             raise ProjectOpenError(
                 "CLI 快照脚本未返回对象",

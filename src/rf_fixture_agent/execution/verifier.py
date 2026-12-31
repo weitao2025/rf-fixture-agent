@@ -42,7 +42,8 @@ def _outline_bbox(outline: Any) -> tuple[float, float, float, float] | None:
         y = _number(outline[2])
         width = _number(outline[3])
         height = _number(outline[4])
-        return min(x, x + width), min(y, y + height), max(x, x + width), max(y, y + height)
+        # EasyEDA rectangle paths use y as the top edge: bbox spans y - height .. y.
+        return min(x, x + width), min(y, y - height), max(x, x + width), max(y, y - height)
     if command in {"L", "PL", "P"}:
         points: list[tuple[float, float]] = []
         index = 1
@@ -194,11 +195,13 @@ def _check_add_isolation_copper(
         expected_height = _number(params.get("height"))
         bbox = _outline_bbox(pour.get("outline"))
         if bbox and expected_width > 0 and expected_height > 0:
+            # params carry EasyEDA's rectangle convention: y is the top edge, so
+            # the expected bbox spans [y - height, y].
             if not (
                 _close(bbox[0], expected_x)
-                and _close(bbox[1], expected_y)
+                and _close(bbox[1], expected_y - expected_height)
                 and _close(bbox[2], expected_x + expected_width)
-                and _close(bbox[3], expected_y + expected_height)
+                and _close(bbox[3], expected_y)
             ):
                 continue
         matched.append(pour)

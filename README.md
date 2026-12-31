@@ -58,7 +58,7 @@
 - `probe_interference`：探针干扰；
 - `impedance_50ohm`：50Ω 一阶阻抗筛查；
 - `impedance_discontinuity`：阻抗不连续筛查（RF 线宽突变、换层过孔缺少地回流）；
-- `dfm_basic`：基础 DFM 检查（线宽、测试点、过孔环宽、板边）。
+- `dfm_basic`：基础 DFM 检查（线宽上下限、测试点直径、焊盘/走线/圆弧/过孔到板边净距、过孔环宽与钻孔孔径、PTH 通孔焊盘环宽（含槽孔与 NPTH 排除））。
 
 每条风险包含坐标、等级、原因、工程建议、修改代价、依据标签（【硬规则】/【AI推理】）和不确定性说明。规则冲突会显式列出，不自动取舍。
 
@@ -339,7 +339,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`267 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、旧版文档格式校验容忍、回流规则文案）。
+当前本机验证结果：`273 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义）。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 
@@ -360,6 +360,17 @@ python -X utf8 -m pytest -q tests\test_fct_probe_fixture.py::test_real_cli_fct_c
 ## 9.1 真实开源工程验证
 
 用 Apache-2.0 开源项目 [`Enter-tainer/gps_tracker`](https://github.com/Enter-tainer/gps_tracker)（4 层 nRF52840 GPS 追踪器，EasyEDA Pro 4.1.105 保存）做了端到端实测：`parse`（262 层 / 4 铜层 / 26 网络 / 35 器件 / 148 焊盘 / 376 段走线 / 72 过孔）、`risk`、`analyze`、`run`（真实改版 GPS_TX 10→9 mil：4 条走线、回读 pass、DRC 0→0、原工程哈希不变）与 GUI 预览全部通过。验证中发现并修复了两个真实兼容性问题：板框折线路径含 `"L"` 命令字符导致坐标错位（曾产生 144 条虚假 DFM CRITICAL）、旧版 EDA 保存的原理图 schema 漂移阻断加载（现仅对 PCB 文档做硬校验，非 PCB 文档问题记录为容忍告警）；同时修正了回流过孔规则的一处误导文案。完整记录、截图与报告见 [docs/real-project-validation.md](docs/real-project-validation.md)。
+
+### 9.2 多工程 DFM 专项验证（第二轮）
+
+又选取了 Apache-2.0 仓库 [`easyeda/easyeda-viewer`](https://github.com/easyeda/easyeda-viewer) 的 3 个真实板工程（官方 `samples`）：RA6E2（2 层 53.34×22.86 mm 开发板）、H610 电脑主板（6 层 179.95×224.87 mm，1046 网络 / 6529 焊盘 / 32427 段走线 / 6646 过孔）、X86-PC 主板（4 层 179.95×224.87 mm，1103 网络 / 6521 焊盘 / 37303 段走线 / 4542 过孔），以及 EasyEDA 官方 4 层 96.52×49.53 mm 示例板。结果与修复见 [docs/real-project-validation-round2.md](docs/real-project-validation-round2.md)，摘要：
+
+- 修复矩形路径 `R` 的 y 语义（y 是上边、矩形向 y−h 延伸）：RA6E2 板框/铺铜此前整体下移两倍板高，产生 174 条虚假 DFM CRITICAL，修复后真实 `risk` 为 0 条；
+- 修复含 `ARC` 命令的折线路径词法解析：X86-PC 板框曾被算成 398×404 mm（实为 179.95×224.87 mm），相关离板误报归零；
+- 大工程健壮性：PCB 索引等待由固定 30 s 改为 120 s 预算（H610 约 34 s 才完成索引）、快照超过 CLI 8 MB 返回上限时改走编辑器文件 API 落盘（H610 快照 50 MB、X86-PC 29 MB）、`test_port_isolation` 由 O(P²·N) 优化为网络索引 + 空间网格 + 网络对缓存（H610 从 >60 s 超时降到 2.4 s）；
+- 补齐漏掉的 DFM 检查：走线/圆弧/过孔到板边净距（原先只查焊盘）、最小过孔钻孔（默认 0.20 mm）、PTH 通孔焊盘环宽（默认 0.10 mm，支持槽孔方向判定并排除 NPTH 安装孔）；线宽/孔类发现按宽度或类别聚合，避免高密度板刷屏；
+- 修正 `add_isolation_copper` 的 y 坐标偏移（原先按底边生成，实际铜皮整体下偏一个铜皮宽度）并同步校验器与测试。
+- 实测 DFM 结果：RA6E2 0 条；H610 3 条聚合发现（1177 条 3.5 mil 细线、11 个槽孔/通孔焊盘环宽不足（最差 −0.622 mm）、16 个 0.15 mm 微孔钻孔）；X86-PC 与官方 4 层板结果见验证文档；板边净距在上述四块板上均满足 0.30 mm 默认阈值。
 
 ## 10. 安全与边界
 

@@ -53,7 +53,8 @@ try {
   // Older builds may not expose waitForReady; the retry loop below still helps.
 }
 let pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-for (let attempt = 0; (!pcbs || !pcbs.length) && attempt < 60; attempt += 1) {
+const pcbWaitDeadline = Date.now() + 120000;
+while ((!pcbs || !pcbs.length) && Date.now() < pcbWaitDeadline) {
   await new Promise(resolve => setTimeout(resolve, 500));
   pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
 }

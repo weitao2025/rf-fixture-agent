@@ -61,8 +61,8 @@ def make_snapshot() -> DesignSnapshot:
             {"id": "l_vbat", "net": "VBAT", "layer": 1, "x1": 400, "y1": 1050, "x2": 3000, "y2": 1050, "width": 50, "locked": False},
         ],
         pours=[
-            {"id": "pour_top", "net": "GND", "layer": 1, "name": "GND_TOP", "priority": 0, "outline": ["R", 20, 20, 3960, 2460, 0, 0], "fills": []},
-            {"id": "pour_bottom", "net": "GND", "layer": 2, "name": "GND_BOTTOM", "priority": 0, "outline": ["R", 20, 20, 3960, 2460, 0, 0], "fills": []},
+            {"id": "pour_top", "net": "GND", "layer": 1, "name": "GND_TOP", "priority": 0, "outline": ["R", 20, 2480, 3960, 2460, 0, 0], "fills": []},
+            {"id": "pour_bottom", "net": "GND", "layer": 2, "name": "GND_BOTTOM", "priority": 0, "outline": ["R", 20, 2480, 3960, 2460, 0, 0], "fills": []},
         ],
         board_outline=[[
             {"x": 0.0, "y": 0.0},
