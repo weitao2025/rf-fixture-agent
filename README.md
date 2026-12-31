@@ -339,7 +339,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`275 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义、矩形/旋转焊盘真实轴向边距）、射频网络命名正则（不再把 UART/CAN 的 TX/RX 当射频网）。
+当前本机验证结果：`284 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、`ARC` 词法、矩形路径 y 上边语义、旧版文档格式校验容忍、回流规则文案）、DFM 扩展（走线/过孔/焊盘板边净距、过孔钻孔、PTH 环宽与槽孔方向、隔离覆铜上边语义、矩形/旋转焊盘真实轴向边距）、射频网络命名正则（不再把 UART/CAN 的 TX/RX 当射频网）、ELLIPSE 焊盘 mm/mil 混用修复、VSS 地网、端口仅认 RF 网络 J 焊盘与连接器（排除 SMA 二极管封装）、探针仅评估 RF/声明测试点、无板框不合成板边、profile exclude_roles、默认 profile 隔离、EDA 超时自动重试。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 
@@ -379,6 +379,14 @@ python -X utf8 -m pytest -q tests\test_fct_probe_fixture.py::test_real_cli_fct_c
 - ISO CAN F072：`parse` 得到 54 器件 / 194 焊盘 / 323 走线 / 45 过孔，与项目自带 `docs/verification/pcb-native.json` 的独立清点完全一致；`risk` 修复前 12 条（9 CRITICAL）全部是误报，修复后 **0 条**、数据完整；
 - 修复两个真实误报来源：① 默认 `rf_regex` 去掉 `^TX|^RX`（UART/CAN/LED 的 `RXD/TXD/RX_A/TX_A` 等不再被当射频网；H610 风险数由 412 降为 410，DFM 3 条不变）；② `dfm_basic` 焊盘到板边净距改为按 `width/height` 与旋转计算真实轴向延伸（长条焊盘不再把 1.02 mm 真实净距算成 0.25 mm）；
 - REI-00 艺术板：板框 65.0×95.0 mm 正确；因铜箔是位图图元，快照如实给出 0 网络/0 焊盘并标记 `MISSING_NETS`/`MISSING_PADS`/`MISSING_GROUND_NET`（`data_complete=false`），不会误报"无风险"。
+
+### 9.4 开源完整产品板与 CBB 复用模块（第四轮）
+
+用 [`MisingSnow/open-pcb-projects`](https://github.com/MisingSnow/open-pcb-projects) 的三块完整开源板（CyberCard NFC、ESP32-S3 扩展底板、HNU NFC 艺术卡）和 [`darwinstudio/lceda-pro-modules`](https://github.com/darwinstudio/lceda-pro-modules) 的 11 个 CBB 复用模块继续验证，详见 [docs/real-project-validation-round4.md](docs/real-project-validation-round4.md)。要点：
+
+- 三块板的解析板框与 README/工程验收记录完全一致（88.9×50.8、98.5×74.0、85.6×54.0 mm；HNU 的 28 焊盘 / 9 网络 / 2 个 0.30 mm 钻孔 / 0.274 mm 环宽与项目自带 Gerbonara 回读一致）；修复后 `risk` 均为 **0 条、数据完整**；
+- 修复 8 类真实问题：① EDA 对 ELLIPSE 焊盘宽度返回 mm、高度返回 mil（ESP32-S3 曾误报 85 个通孔环宽负值 CRITICAL）；② 地网增加 `VSS`（CyberCard 不再被标成缺地网）；③ 通用板 `J*` 焊盘仅 RF 网络才算端口；④ `SMA` 封装需排除 DO-214 二极管（H610 最终仅剩 3 条真实 DFM）；⑤ 探针规则仅评估 RF 网络或 profile 声明的测试点；⑥ 无板框工程不再拿焊盘外框当板边（11 个 CBB 模块从数十条虚假 CRITICAL 归零，并如实报 `MISSING_BOARD_OUTLINE`）；⑦ 板级 profile 支持 `exclude_roles`（HNU 的 NFC 线圈 `ANT` 可排除 rf，带 profile 为 0 条）；⑧ 默认 GSM 夹具 profile 不再套用到无关工程；
+- 健壮性：EDA 偶发卡顿时只读分析自动换新会话重试一次，关闭失败时 `session abort` 兜底；H610 在 300 s 超时后重试成功并输出 3 条真实 DFM。
 
 ## 10. 安全与边界
 

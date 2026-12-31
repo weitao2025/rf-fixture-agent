@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from ..domain.models import DesignSnapshot
-from ..errors import ProjectOpenError
-from ..utils.files import hash_tree, project_root_of, resolve_project_file
+from ..errors import CliCommandError, ProjectOpenError
+from ..utils.files import copy_project, hash_tree, project_root_of, resolve_project_file
 from .cli import LcedaCli
 from .session import LcedaSession
 
@@ -86,6 +86,39 @@ class SnapshotExtractor:
         )
         snapshot.extraction_meta = meta
         return snapshot
+
+
+def extract_project_copy(
+    agent: Any,
+    entry: str | Path,
+    *,
+    include_drc: bool,
+    temp_prefix: str,
+    attempts: int = 2,
+) -> DesignSnapshot:
+    """Open a throwaway copy and extract, retrying once after a CLI timeout.
+
+    ``lceda-pro`` occasionally stalls while opening/indexing a project (seen
+    on both 100 MB motherboards and tiny CBB reuse modules) and a fresh
+    session on the same project then succeeds.  One retry turns that flaky
+    hang into a completed read-only analysis without touching the source.
+    """
+
+    source = Path(entry)
+    last_error: CliCommandError | None = None
+    for attempt in range(max(1, attempts)):
+        try:
+            with tempfile.TemporaryDirectory(prefix=temp_prefix) as tmp:
+                work_entry = copy_project(source, tmp)
+                with LcedaSession(agent.cli, work_entry) as session:
+                    return agent.extractor.extract(session, work_entry, include_drc=include_drc)
+        except CliCommandError as exc:
+            last_error = exc
+            timed_out = "timeout_s" in (exc.details or {})
+            if attempt + 1 >= attempts or not timed_out:
+                raise
+    assert last_error is not None
+    raise last_error
 
 
 def extract_snapshot(

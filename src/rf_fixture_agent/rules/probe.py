@@ -24,6 +24,13 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
     if not cfg.get("enabled", True):
         return []
     rf_nets = set(nets_by_role(snapshot, config.board_profile, rules, "rf"))
+    # Probe interference is an RF concern: only test pads on RF nets or test
+    # points explicitly declared in the board profile are evaluated.  Generic
+    # TP pads on power/digital nets of unrelated boards otherwise produce
+    # meaningless stub/ground warnings at the default frequency.
+    declared_test_points = {
+        str(key).upper() for key in (config.board_profile.get("test_points") or {})
+    }
     geometry = ground_geometry(snapshot)
     reference_diameter = float(cfg.get("reference_pad_diameter_mm", 2.0))
     required_ground = float(cfg.get("required_ground_distance_mm", 3.0))
@@ -32,6 +39,9 @@ def evaluate(snapshot: DesignSnapshot, config: Any) -> list[RiskFinding]:
 
     for pad in snapshot.pads:
         if not is_test_pad(pad, config):
+            continue
+        pad_net = str(pad.get("net", ""))
+        if pad_net not in rf_nets and str(pad.get("number", "")).upper() not in declared_test_points:
             continue
         x = mil_to_mm(float(pad["x"]))
         y = mil_to_mm(float(pad["y"]))

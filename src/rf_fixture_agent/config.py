@@ -84,6 +84,13 @@ class ConfigBundle:
                     profile = candidate
                     break
         if profile is None:
+            default_names = [
+                str(item).lower() for item in (self.board_profile.get("project_names") or [])
+            ]
+            if default_names and stem.lower() not in default_names:
+                # The default board profile documents one specific fixture;
+                # never apply its ports/test points to unrelated boards.
+                return replace(self, board_profile={})
             return self
         return replace(self, board_profile=profile)
 

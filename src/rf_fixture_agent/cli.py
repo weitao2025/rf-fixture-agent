@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -19,8 +18,7 @@ from .demo.fixture_builder import (
     ensure_fct_demo_project,
 )
 from .eda.cli import LcedaCli
-from .eda.extractor import remap_snapshot_source
-from .eda.session import LcedaSession
+from .eda.extractor import extract_project_copy, remap_snapshot_source
 from .errors import ParameterValidationError, RfAgentError
 from .execution import ExecutionOptions, RevisionExecutor
 from .intent import NaturalLanguageParser
@@ -30,7 +28,7 @@ from .orchestrator import RfFixtureAgent
 from .report.builder import write_report
 from .report.csv_export import write_risk_csv
 from .report.generator import generate_report, load_snapshot_file
-from .utils.files import copy_project, write_json
+from .utils.files import write_json
 from .utils.textio import configure_standard_streams
 
 
@@ -438,10 +436,9 @@ def _run_intent(args: argparse.Namespace) -> int:
         # Never open the user's source project for an inspection command:
         # some EDA builds update entry metadata on open.  Use a throwaway copy
         # so the original folder stays byte-for-byte unchanged.
-        with tempfile.TemporaryDirectory(prefix="rf-intent-") as tmp:
-            work_entry = copy_project(entry, tmp)
-            with LcedaSession(agent.cli, work_entry) as session:
-                snapshot = agent.extractor.extract(session, work_entry, include_drc=False)
+        snapshot = extract_project_copy(
+            agent, entry, include_drc=False, temp_prefix="rf-intent-"
+        )
         snapshot = remap_snapshot_source(snapshot, entry)
         project_file = str(entry)
     instruction = _instruction_from_args(args)
@@ -501,10 +498,12 @@ def _run_risk(args: argparse.Namespace) -> int:
     config = load_configs(root).for_project(entry)
     agent = RfFixtureAgent(config)
     # Read a throwaway copy so the source .eprj3 and its metadata stay untouched.
-    with tempfile.TemporaryDirectory(prefix="rf-risk-") as tmp:
-        work_entry = copy_project(entry, tmp)
-        with LcedaSession(agent.cli, work_entry) as session:
-            snapshot = agent.extractor.extract(session, work_entry, include_drc=bool(args.with_drc))
+    snapshot = extract_project_copy(
+        agent,
+        entry,
+        include_drc=bool(args.with_drc),
+        temp_prefix="rf-risk-",
+    )
     snapshot = remap_snapshot_source(snapshot, entry)
     assessment = RiskAssessor(config).assess(
         snapshot,
@@ -644,14 +643,12 @@ def _run_ai_analyze(args: argparse.Namespace) -> int:
         )
         # Never open the user's source project for analysis: use a throwaway copy
         # so the original folder stays byte-for-byte unchanged.
-        with tempfile.TemporaryDirectory(prefix="rf-ai-") as tmp:
-            work_entry = copy_project(entry, tmp)
-            with LcedaSession(agent.cli, work_entry) as session:
-                snapshot = agent.extractor.extract(
-                    session,
-                    work_entry,
-                    include_drc=bool(getattr(args, "with_drc", False)),
-                )
+        snapshot = extract_project_copy(
+            agent,
+            entry,
+            include_drc=bool(getattr(args, "with_drc", False)),
+            temp_prefix="rf-ai-",
+        )
         snapshot = remap_snapshot_source(snapshot, entry)
 
         _emit_ndjson(

@@ -1,3 +1,6 @@
+project_names:
+  - gsm_harmonic_fixture
+
 board_name: "GSM_HARMONIC_FIXTURE"
 default_frequency_mhz: 900.0
 

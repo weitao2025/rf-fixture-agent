@@ -6,7 +6,7 @@ from ..domain.models import DesignSnapshot
 from ..rules.base import stackup_is_usable
 
 
-_GROUND_NET_NAMES = {"GND", "AGND", "PGND", "DGND", "EARTH", "SHIELD"}
+_GROUND_NET_NAMES = {"GND", "AGND", "PGND", "DGND", "EARTH", "SHIELD", "VSS"}
 
 
 def snapshot_data_gaps(snapshot: DesignSnapshot) -> list[dict[str, Any]]:

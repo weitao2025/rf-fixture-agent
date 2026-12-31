@@ -1,0 +1,13 @@
+project: HNU_NFC_V55_HD_OSP
+project_names:
+  - HNU_NFC_V55_HD_OSP
+board_name: HNU_NFC_ART_CARD
+default_frequency_mhz: 13.56
+nets:
+  ANT:
+    role: signal
+    # NFC 13.56 MHz inductive loop, not a 50-ohm RF feed; opt out of the
+    # name-based rf_regex default so the 50-ohm / RF-return rules stay quiet.
+    exclude_roles: [rf]
+  GND:
+    role: ground

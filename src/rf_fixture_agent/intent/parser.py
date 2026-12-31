@@ -136,7 +136,7 @@ def _target_ref(text: str) -> str | None:
     return match.group(1).upper() if match else None
 
 
-_GROUND_NAMES = {"GND", "AGND", "PGND", "DGND", "EARTH", "SHIELD"}
+_GROUND_NAMES = {"GND", "AGND", "PGND", "DGND", "EARTH", "SHIELD", "VSS"}
 
 
 def _hint_net(snapshot: DesignSnapshot, hints: dict[str, Any]) -> str | None:
@@ -354,7 +354,7 @@ class RuleIntentParser:
     ) -> ActionSpec:
         ground_net = None
         for name in snapshot.net_names:
-            if name.upper() in {"GND", "AGND", "PGND", "DGND", "EARTH"}:
+            if name.upper() in {"GND", "AGND", "PGND", "DGND", "EARTH", "VSS"}:
                 ground_net = name
                 break
         ground_net = ground_net or "GND"

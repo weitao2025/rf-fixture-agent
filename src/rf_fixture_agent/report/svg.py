@@ -22,7 +22,7 @@ def _role(net: str) -> str:
         return "rf"
     if name.startswith(("VBAT", "VCC", "VDD", "PWR", "+")):
         return "high_current"
-    if name in {"GND", "AGND", "PGND", "DGND"}:
+    if name in {"GND", "AGND", "PGND", "DGND", "VSS"}:
         return "ground"
     return "other"
 
@@ -81,7 +81,7 @@ def render_board_svg(snapshot: DesignSnapshot, findings: list[dict[str, Any]], w
         parts.append(f'<polygon points="{pts}" fill="#182431" stroke="#5b7185" stroke-width="1.5"/>')
     # Copper pours
     for pour in snapshot.pours:
-        if str(pour.get("net", "")).upper() not in {"GND", "AGND", "PGND", "DGND"}:
+        if str(pour.get("net", "")).upper() not in {"GND", "AGND", "PGND", "DGND", "VSS"}:
             continue
         polygons, _ = pour_polygons(pour)
         for polygon in polygons:

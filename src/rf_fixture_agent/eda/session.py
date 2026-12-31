@@ -28,8 +28,17 @@ class LcedaSession:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         if self.info:
+            session_id = self.info.session_id
             try:
-                self.cli.close_session(self.info.session_id, destroy=True)
+                self.cli.close_session(session_id, destroy=True, timeout_s=30.0)
+            except Exception:
+                # A timed-out or stuck CLI session can reject close; abort it
+                # so it never lingers as an "alive" session that slows later
+                # EDA launches.
+                try:
+                    self.cli.abort_session(session_id)
+                except Exception:
+                    pass
             finally:
                 self.info = None
 

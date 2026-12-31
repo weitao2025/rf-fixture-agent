@@ -300,6 +300,22 @@ def _normalise_pads(
         height_mil, height_mm = _mil_pair(raw.get("height"))
         hole_diameter_mil, hole_diameter_mm = _mil_pair(raw.get("hole_diameter"))
         hole_height_mil, hole_height_mm = _mil_pair(raw.get("hole_height"))
+        shape_type = raw.get("shape_type")
+        # Some EasyEDA projects expose ELLIPSE pad width in millimetres while
+        # the height stays in mil (e.g. ['ELLIPSE', 1.75, 68.9] for a round
+        # 1.75 mm pad).  A pad narrower than its own drill is physically
+        # impossible, so convert the width back to mil when the ratio matches.
+        if (
+            shape_type == "ELLIPSE"
+            and width_mil
+            and height_mil
+            and hole_diameter_mil
+            and 0 < float(width_mil) < float(hole_diameter_mil) * 0.95
+            and abs(float(width_mil) / 0.0254 - float(height_mil))
+            <= max(0.05, float(height_mil) * 0.01)
+        ):
+            width_mil = _round(float(width_mil) / 0.0254)
+            width_mm = _round(mil_to_mm(float(width_mil))) if width_mil is not None else None
         parent_id = raw.get("parent_component_id")
         parent = component_by_id.get(str(parent_id)) if parent_id else None
         pads.append(
@@ -320,7 +336,7 @@ def _normalise_pads(
                 "width_mm": width_mm,
                 "height_mm": height_mm,
                 "rotation_deg": _round(_number(raw.get("rotation"))),
-                "shape_type": raw.get("shape_type"),
+                "shape_type": shape_type,
                 "pad_type": raw.get("pad_type") or "NORMAL",
                 "plated": bool(raw.get("plated", False)),
                 "through_hole": layer_id == 12,

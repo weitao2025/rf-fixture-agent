@@ -93,6 +93,18 @@ function getPadRow(pad, parentComponentId) {
     holeWidth = null;
     holeHeight = null;
   }
+  // Some EasyEDA projects return ELLIPSE pad width in millimetres while the
+  // height stays in mil (e.g. ['ELLIPSE', 1.75, 68.9] for a round 1.75 mm pad).
+  // A pad narrower than its own drill is physically impossible, so repair that
+  // case when the width/height ratio confirms the millimetre value.
+  if (shapeType === 'ELLIPSE' && width > 0 && height > 0) {
+    const mmPerMil = 0.0254;
+    const widthAsMil = width / mmPerMil;
+    const looksLikeMm = Math.abs(widthAsMil - height) <= Math.max(0.05, height * 0.01);
+    if (looksLikeMm && (!holeWidth || width < holeWidth)) {
+      width = widthAsMil;
+    }
+  }
   return {
     id: String(pad.getState_PrimitiveId()),
     parent_component_id: parentComponentId || null,

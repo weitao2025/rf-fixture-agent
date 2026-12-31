@@ -4,7 +4,7 @@ geometry:
   aggregation_radius_mm: 2.0
 
 net_classes:
-  ground_regex: "^(GND|AGND|PGND|DGND|EARTH|SHIELD)$"
+  ground_regex: "^(GND|AGND|PGND|DGND|EARTH|SHIELD|VSS)$"
   rf_regex: "(?i)(^RF|RF_|^ANT|^GSM|^DCS|^PCS|^PA_|^LNA|^SMA|^CMW|^DUT)"
   power_regex: "(?i)(^VCC|^VDD|^PWR|^PWR_|^\\+?5V|^\\+?12V)"
   high_current_regex: "(?i)(^VBAT|^VIN|^VBUS|^BAT|^VCC|^VDD|^PWR|^\\+?5V|^\\+?12V)"

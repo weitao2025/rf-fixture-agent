@@ -164,7 +164,7 @@ def _return_via_findings(
         }
         for via in snapshot.vias
         if str(via.get("net", "")).upper()
-        in {"GND", "AGND", "PGND", "DGND", "EARTH"}
+        in {"GND", "AGND", "PGND", "DGND", "EARTH", "VSS"}
     ]
     rf_net_set = set(rf_nets)
     rf_vias = [via for via in snapshot.vias if str(via.get("net", "")) in rf_net_set]

@@ -1,0 +1,340 @@
+{
+  "cybercard": {
+    "source": "https://github.com/MisingSnow/open-pcb-projects (cybercard-nfc-handsolder-id, MIT)",
+    "readme_bbox_mm": [
+      88.9,
+      50.8
+    ],
+    "counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 5,
+      "components": 6,
+      "pads": 18,
+      "tracks": 71,
+      "track_lines": 51,
+      "track_arcs": 20,
+      "polylines": 1,
+      "pours": 0,
+      "vias": 1
+    },
+    "board_bbox_mm": {
+      "min_x": 98.3,
+      "min_y": -69.95,
+      "max_x": 187.2,
+      "max_y": -19.15,
+      "width": 88.9,
+      "height": 50.8
+    },
+    "risk_findings": 0,
+    "risk_by_rule": {},
+    "data_complete": true
+  },
+  "esp32s3": {
+    "source": "https://github.com/MisingSnow/open-pcb-projects (esp32s3-reptile-ai-board-v3.1, GPL-3.0)",
+    "readme_bbox_mm": [
+      98.5,
+      74.0
+    ],
+    "counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 32,
+      "components": 46,
+      "pads": 179,
+      "tracks": 297,
+      "track_lines": 297,
+      "track_arcs": 0,
+      "polylines": 1,
+      "pours": 2,
+      "vias": 88
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": -74.0,
+      "max_x": 98.5,
+      "max_y": 0.0,
+      "width": 98.5,
+      "height": 74.0
+    },
+    "risk_findings": 0,
+    "risk_by_rule": {},
+    "data_complete": true
+  },
+  "hnu": {
+    "source": "https://github.com/MisingSnow/open-pcb-projects (hnu-nfc-art-card-v5.5-hd, MIT)",
+    "readme_bbox_mm": [
+      85.6,
+      54.0
+    ],
+    "note": "risk measured with board profile declaring ANT as 13.56 MHz NFC loop (exclude_roles: [rf])",
+    "counts": {
+      "layers": 260,
+      "copper_layers": 2,
+      "nets": 9,
+      "components": 0,
+      "pads": 28,
+      "tracks": 54,
+      "track_lines": 54,
+      "track_arcs": 0,
+      "polylines": 70,
+      "pours": 0,
+      "vias": 2
+    },
+    "board_bbox_mm": {
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 85.6,
+      "max_y": 54.0,
+      "width": 85.6,
+      "height": 54.0
+    },
+    "risk_findings": 0,
+    "risk_by_rule": {},
+    "data_complete": true
+  },
+  "modules": {
+    "source": "https://github.com/darwinstudio/lceda-pro-modules (no LICENSE; local read-only validation, files not redistributed)",
+    "count": 11,
+    "total_findings_after_fix": 0,
+    "data_gaps": [
+      "MISSING_BOARD_OUTLINE",
+      "MISSING_TRACKS"
+    ],
+    "modules": {
+      "AMS1117-3.3": {
+        "counts": {
+          "layers": 260,
+          "nets": 4,
+          "components": 7,
+          "pads": 16,
+          "lines": 10,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "AT24C02": {
+        "counts": {
+          "layers": 260,
+          "nets": 4,
+          "components": 4,
+          "pads": 14,
+          "lines": 10,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "HX711": {
+        "counts": {
+          "layers": 260,
+          "nets": 12,
+          "components": 11,
+          "pads": 39,
+          "lines": 40,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "RS3232双路": {
+        "counts": {
+          "layers": 260,
+          "nets": 24,
+          "components": 19,
+          "pads": 56,
+          "lines": 72,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 6
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "STM32F103RCT6_带RTC": {
+        "counts": {
+          "layers": 260,
+          "nets": 59,
+          "components": 25,
+          "pads": 116,
+          "lines": 0,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_TRACKS",
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "TPS5430DDAR-12V-5V": {
+        "counts": {
+          "layers": 260,
+          "nets": 6,
+          "components": 11,
+          "pads": 29,
+          "lines": 16,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 6
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "USB_STM32": {
+        "counts": {
+          "layers": 260,
+          "nets": 13,
+          "components": 12,
+          "pads": 33,
+          "lines": 34,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 2
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "外接按键": {
+        "counts": {
+          "layers": 260,
+          "nets": 4,
+          "components": 4,
+          "pads": 8,
+          "lines": 6,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "脚踏开关输入": {
+        "counts": {
+          "layers": 260,
+          "nets": 7,
+          "components": 9,
+          "pads": 20,
+          "lines": 15,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "蜂鸣器": {
+        "counts": {
+          "layers": 260,
+          "nets": 5,
+          "components": 5,
+          "pads": 11,
+          "lines": 11,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      },
+      "负载开关SI2301-5V": {
+        "counts": {
+          "layers": 260,
+          "nets": 7,
+          "components": 6,
+          "pads": 14,
+          "lines": 12,
+          "arcs": 0,
+          "polylines": 0,
+          "pours": 0,
+          "vias": 0
+        },
+        "findings": 0,
+        "gaps": [
+          "MISSING_BOARD_OUTLINE"
+        ]
+      }
+    }
+  },
+  "regression": {
+    "H610 (fix applied)": {
+      "findings": 3,
+      "by_rule": {
+        "dfm_basic": 3
+      },
+      "data_complete": false
+    },
+    "X86-PC": {
+      "findings": 5,
+      "by_rule": {
+        "dfm_basic": 5
+      },
+      "data_complete": true
+    },
+    "RA6E2": {
+      "findings": 0,
+      "by_rule": {},
+      "data_complete": true
+    },
+    "gps_tracker": {
+      "findings": 0,
+      "by_rule": {},
+      "data_complete": true
+    },
+    "iso_can_f072": {
+      "findings": 0,
+      "by_rule": {},
+      "data_complete": true
+    },
+    "official_4layer": {
+      "findings": 0,
+      "by_rule": {},
+      "data_complete": true
+    },
+    "HNU default (no profile)": {
+      "findings": 5,
+      "by_rule": {
+        "impedance_50ohm": 2,
+        "impedance_discontinuity": 2,
+        "ground_return_continuity": 1
+      },
+      "data_complete": true
+    }
+  }
+}

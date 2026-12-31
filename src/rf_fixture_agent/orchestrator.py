@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import tempfile
 import traceback
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -13,7 +12,7 @@ from .assess.risk_assessor import RiskAssessor, finding_from_dict
 from .config import ConfigBundle
 from .domain.models import DesignSnapshot
 from .eda.cli import LcedaCli
-from .eda.extractor import SnapshotExtractor, remap_snapshot_source
+from .eda.extractor import SnapshotExtractor, extract_project_copy, remap_snapshot_source
 from .eda.session import LcedaSession
 from .eda.snapshot_diff import diff_snapshots
 from .errors import IntentError, RfAgentError
@@ -29,7 +28,7 @@ from .safety.project_guard import (
     verify_work_copy_changed,
 )
 from .safety.verification import compare_drc, reopen_and_extract, verify_diff
-from .utils.files import copy_project, hash_tree, new_run_id, resolve_project_file, write_json
+from .utils.files import hash_tree, new_run_id, resolve_project_file, write_json
 
 
 @dataclass
@@ -97,10 +96,7 @@ class RfFixtureAgent:
         # ``lceda-pro open`` rewrites the .eprj3 entry on disk (CRLF -> LF), so
         # a read-only analysis opens a throwaway copy and leaves the user's
         # project byte-for-byte unchanged.
-        with tempfile.TemporaryDirectory(prefix="rf-analyze-") as tmp:
-            work_entry = copy_project(entry, tmp)
-            with LcedaSession(self.cli, work_entry) as session:
-                snapshot = self.extractor.extract(session, work_entry, include_drc=True)
+        snapshot = extract_project_copy(self, entry, include_drc=True, temp_prefix="rf-analyze-")
         snapshot = remap_snapshot_source(snapshot, entry)
         source_after = hash_tree(entry.parent)
         write_json(run_dir / "01_before" / "design_snapshot.json", snapshot.to_dict())

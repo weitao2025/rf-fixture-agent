@@ -47,6 +47,11 @@ def net_roles(name: str, board_profile: dict[str, Any], rules: dict[str, Any]) -
         pattern = net_classes.get(key)
         if pattern and re.search(pattern, name):
             roles.add(role)
+    # A board profile can explicitly opt a net out of a regex-inferred role
+    # (for example an NFC coil named ANT that is not a 50-ohm RF feed).
+    excluded = {str(role) for role in (configured.get("exclude_roles") or []) if role}
+    if excluded:
+        roles -= excluded
     return roles
 
 
@@ -84,9 +89,16 @@ def port_objects(snapshot: DesignSnapshot, config: Any) -> list[dict[str, Any]]:
     ports: list[dict[str, Any]] = []
     configured = set((config.board_profile.get("ports") or {}).keys())
     configured_upper = {str(name).upper() for name in configured}
+    # A bare J<number> pad is only treated as an RF/test port when it sits on
+    # an RF net (or is explicitly declared in the board profile).  Generic
+    # MCU/PC boards use J1..Jxx for headers and connectors; treating every one
+    # of them as a test port produced hundreds of port-isolation false alarms.
+    rf_nets = set(nets_by_role(snapshot, config.board_profile, config.rules, "rf"))
     for pad in snapshot.pads:
         number = str(pad.get("number", "")).upper()
-        if number in configured_upper or re.fullmatch(r"J\d+", number):
+        pad_net = str(pad.get("net", ""))
+        is_rf_j_pad = bool(re.fullmatch(r"J\d+", number)) and pad_net in rf_nets
+        if number in configured_upper or is_rf_j_pad:
             ports.append(
                 {
                     "id": str(pad.get("id")),
@@ -102,7 +114,21 @@ def port_objects(snapshot: DesignSnapshot, config: Any) -> list[dict[str, Any]]:
     for component in snapshot.components:
         designator = str(component.get("designator", "")).upper()
         footprint = str(component.get("footprint", "")).upper()
-        if designator in configured_upper or any(token in footprint for token in ("SMA", "U.FL", "MMCX", "BNC")):
+        footprint_connector = any(token in footprint for token in ("U.FL", "MMCX", "BNC"))
+        if "SMA" in footprint:
+            # "SMA" is both a coaxial connector and a DO-214 diode package
+            # (e.g. SMA_L4.3-W2.6-LS5.2 on motherboards).  Only treat it as an
+            # RF port for connector-like designators or SMA-K/J style
+            # connector footprints.
+            connector_designator = bool(
+                re.match(r"^(J|CN|CON|P|XP|X|RF|SMA|ANT)\d", designator)
+            )
+            connector_footprint = bool(
+                re.search(r"SMA[-_](K|J|R|E|F|M|EDGE|PCB)", footprint)
+            )
+            if connector_designator or connector_footprint:
+                footprint_connector = True
+        if designator in configured_upper or footprint_connector:
             ports.append(
                 {
                     "id": str(component.get("id")),
@@ -122,6 +148,13 @@ def port_objects(snapshot: DesignSnapshot, config: Any) -> list[dict[str, Any]]:
 
 
 def board_bbox_mm(snapshot: DesignSnapshot) -> tuple[float, float, float, float] | None:
+    # Only a real board outline defines the board edge.  ``board_bbox_mil``
+    # falls back to the pad extents when no outline exists (useful for rough
+    # action prechecks), but using that as the board edge turns every pad into
+    # a negative edge-clearance violation.  Without an outline the edge checks
+    # are skipped and MISSING_BOARD_OUTLINE is reported as a data gap.
+    if not snapshot.board_outline:
+        return None
     bbox = snapshot.board_bbox_mil
     if not bbox:
         return None
@@ -234,7 +267,7 @@ def stackup_is_usable(snapshot: DesignSnapshot) -> bool:
 
 
 def _ground_net(name: Any) -> bool:
-    return str(name or "").upper() in {"GND", "AGND", "PGND", "DGND", "EARTH", "SHIELD"}
+    return str(name or "").upper() in {"GND", "AGND", "PGND", "DGND", "EARTH", "SHIELD", "VSS"}
 
 
 def layer_has_ground_geometry(snapshot: DesignSnapshot, layer_id: int) -> bool:
@@ -474,7 +507,7 @@ def ground_geometry(snapshot: DesignSnapshot) -> dict[str, Any]:
 
     pours: list[dict[str, Any]] = []
     for pour in snapshot.pours:
-        if net_role(pour.get("net", ""), {}, {}) != "ground" and str(pour.get("net", "")).upper() not in {"GND", "AGND", "PGND", "DGND"}:
+        if net_role(pour.get("net", ""), {}, {}) != "ground" and str(pour.get("net", "")).upper() not in {"GND", "AGND", "PGND", "DGND", "VSS"}:
             continue
         polygons, real_fill = pour_polygons(pour)
         if polygons:
@@ -495,11 +528,11 @@ def ground_geometry(snapshot: DesignSnapshot) -> dict[str, Any]:
             "radius": max(float(pad.get("width") or 0), float(pad.get("height") or 0)) / 2.0 * 0.0254,
         }
         for pad in snapshot.pads
-        if str(pad.get("net", "")).upper() in {"GND", "AGND", "PGND", "DGND"}
+        if str(pad.get("net", "")).upper() in {"GND", "AGND", "PGND", "DGND", "VSS"}
     ]
     lines = []
     for line in snapshot.lines:
-        if str(line.get("net", "")).upper() not in {"GND", "AGND", "PGND", "DGND"}:
+        if str(line.get("net", "")).upper() not in {"GND", "AGND", "PGND", "DGND", "VSS"}:
             continue
         lines.append(
             {
@@ -521,7 +554,7 @@ def ground_geometry(snapshot: DesignSnapshot) -> dict[str, Any]:
             "y": mil_to_mm(float(via["y"])),
         }
         for via in snapshot.vias
-        if str(via.get("net", "")).upper() in {"GND", "AGND", "PGND", "DGND"}
+        if str(via.get("net", "")).upper() in {"GND", "AGND", "PGND", "DGND", "VSS"}
     ]
     return {"pours": pours, "pads": pads, "lines": lines, "vias": vias}
 

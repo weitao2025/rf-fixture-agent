@@ -23,15 +23,15 @@ edge_gap = centerline_distance - (width_a + width_b) / 2
 
 ## 3. 网络分类
 
-网络角色由 `config/board_profile.yaml` 显式配置优先，其次由正则规则推断。
+网络角色由 `config/board_profile.yaml`（或 `config/board_profiles/<工程名>.yaml`）显式配置优先，其次由正则规则推断；profile 中可用 `exclude_roles: [rf]` 将某个网络从正则推断的角色中排除（例如 NFC 线圈 `ANT`）。未匹配到板级 profile 的工程只使用空 profile + 正则默认值，不会沿用 GSM 夹具 profile。
 
 | 角色 | 默认识别 | 说明 |
 | --- | --- | --- |
-| RF | `RF*`、`ANT*`、`GSM*`、`DCS*`、`PCS*`、`TX*`、`RX*`、`PA_*`、`LNA*`、`SMA*` | 射频路径或端口 |
+| RF | `^RF`、`RF_`、`^ANT`、`^GSM`、`^DCS`、`^PCS`、`^PA_`、`^LNA`、`^SMA`、`^CMW`、`^DUT` | 射频路径或端口；不再用裸 `TX*/RX*`（避免命中 UART/CAN/LED 网络） |
 | 电源 | `VCC*`、`VDD*`、`PWR*`、`+5V`、`+12V` | 普通电源网络，用于 RF/电源平行耦合规则 |
 | 大电流 | `VBAT*`、`VIN*`、`VBUS*`、`BAT*`、`VCC*`、`VDD*`、`PWR*`、`+5V`、`+12V` | 需要配置电流优先级；可与 `power` 角色同时存在 |
-| 地 | `GND`、`AGND`、`PGND`、`DGND`、`EARTH`、`SHIELD` | 回流与屏蔽 |
-| 测试端口 | 位号或封装匹配 `SMA`、`U.FL`、`MMCX`、`BNC`、`TEST`、`TP` | 端口或探针 |
+| 地 | `GND`、`AGND`、`PGND`、`DGND`、`EARTH`、`SHIELD`、`VSS` | 回流与屏蔽 |
+| 测试端口 | 焊盘 `J<n>` 且网络为 RF（或 `board_profile.ports` 显式声明）；连接器封装 `U.FL`/`MMCX`/`BNC` 或连接器样式位号上的 `SMA`（`SMA_K/J...` 连接器封装）；`SMA` 二极管封装（如 `SMA_L4.3-W2.6-...`）不算端口 | 端口或探针 |
 
 如果网络被用户配置为 RF 但没有频率信息，规则输出 `INFO` 级“频率未知”，不进行谐波阶次推断。
 
@@ -148,7 +148,7 @@ score = 100 *
 
 ### 数据
 
-- 端口器件或测试焊盘；
+- 端口器件或测试焊盘：`board_profile.ports` 声明的端口、RF 网络上的 `J<n>` 焊盘，以及 `U.FL/MMCX/BNC` 连接器封装与连接器位号上的 `SMA` 封装；通用板上的普通排针 `J*` 与 SMA 二极管封装不计入；
 - 端口到端口的最小边距；
 - 端口馈线的并行长度；
 - 共用回流和地铜覆盖；
@@ -177,7 +177,7 @@ score = 100 *
 
 ### 数据
 
-- 测试焊盘或探针焊盘；
+- 测试焊盘或探针焊盘（仅 RF 网络上的测试焊盘，或 `board_profile.test_points` 声明的测试点；非 RF 未声明的 TP 焊盘不计入）；
 - 所属网络是否为 RF；
 - 支线长度；
 - 探针焊盘直径/暴露面积；
@@ -343,10 +343,12 @@ impedance_discontinuity:
 
 ### 检查项
 
-- 最小走线宽度（默认 `4 mil`）与最大走线宽度（默认 `200 mil`）；
+- 最小走线宽度（默认 `4 mil`）与最大走线宽度（默认 `200 mil`，按宽度值聚合；宽走线提示封顶 MEDIUM）；
 - 测试点最小直径（默认 `0.5 mm`）与最大直径（默认 `3.0 mm`）；
-- 过孔最小环宽（默认 `0.10 mm`）；
-- 焊盘到板边最小距离（默认 `0.30 mm`）。
+- 过孔最小环宽（默认 `0.10 mm`）与过孔最小钻孔（默认 `0.20 mm`，低于时提示确认微孔/盲埋孔工艺）；
+- PTH 通孔焊盘最小环宽（默认 `0.10 mm`，支持槽孔按较优方向判定，NPTH 不检查；孔径来自 `getState_Hole()`）；
+- 焊盘、走线、圆弧、过孔到板边最小距离（默认 `0.30 mm`；焊盘按 `width/height` 与旋转计算真实轴向半宽）；
+- 没有真实板框（`board_outline` 为空）时不合成板边、跳过板边类检查，由 `MISSING_BOARD_OUTLINE` 数据缺口提示。
 
 ### 说明
 

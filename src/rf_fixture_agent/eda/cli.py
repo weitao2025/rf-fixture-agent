@@ -225,7 +225,13 @@ class LcedaCli:
         command.extend(["--timeout", str(max(1, budget_ms))])
         return self.run(command, timeout_s=timeout_s or self.invoke_timeout_ms / 1000.0)
 
-    def close_session(self, session_id: str, *, destroy: bool = True) -> dict[str, Any]:
+    def close_session(
+        self,
+        session_id: str,
+        *,
+        destroy: bool = True,
+        timeout_s: float | None = None,
+    ) -> dict[str, Any]:
         return self.run(
             [
                 "session",
@@ -234,7 +240,16 @@ class LcedaCli:
                 str(session_id),
                 "--destroy",
                 "true" if destroy else "false",
-            ]
+            ],
+            timeout_s=timeout_s,
+        )
+
+    def abort_session(self, session_id: str, *, timeout_s: float = 15.0) -> dict[str, Any]:
+        """Best-effort abort for a session whose close call failed or hung."""
+
+        return self.run(
+            ["session", "abort", "--session", str(session_id)],
+            timeout_s=timeout_s,
         )
 
     def validate_file(self, file_path: str | Path, *, lenient: bool = False, max_problems: int = 100) -> dict[str, Any]:
