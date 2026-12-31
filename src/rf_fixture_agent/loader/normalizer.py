@@ -626,9 +626,19 @@ def _format_validation_meta(format_validation: Any) -> dict[str, Any]:
         return {"status": "skipped", "files": []}
     records = list(format_validation) if isinstance(format_validation, list) else []
     legacy = any(record.get("legacy_compatibility") for record in records)
+    tolerated = [
+        {
+            "file": record.get("file"),
+            "errors": record.get("tolerated_errors"),
+            "reason": record.get("tolerated_reason"),
+        }
+        for record in records
+        if record.get("tolerated")
+    ]
     return {
         "status": "legacy_compatible" if legacy else ("ok" if records else "no_source_files"),
         "files": records,
+        "tolerated_documents": tolerated,
     }
 
 

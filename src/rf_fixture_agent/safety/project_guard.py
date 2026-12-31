@@ -10,6 +10,10 @@ from ..utils.files import copy_project, hash_tree, new_run_id, read_json, resolv
 
 
 SOURCE_SUFFIXES = {".epcb2", ".esch2", ".epan2"}
+# Only PCB documents take part in snapshot extraction and revision.  Schematic
+# and panel schema drift from older EDA versions is recorded as a warning so
+# real-world projects still load; a broken PCB source remains a hard failure.
+PCB_SUFFIXES = {".epcb2"}
 
 
 @dataclass
@@ -66,10 +70,19 @@ def validate_project_sources(
                 "problems": (lenient_value.get("problems") or [])[:20],
             }
             if int(lenient_summary.get("error") or 0) > 0 or not lenient_value.get("ok", False):
-                raise ProjectValidationError(
-                    f"工程源文件格式校验失败: {path}",
-                    details=record,
+                if path.suffix.lower() in PCB_SUFFIXES:
+                    raise ProjectValidationError(
+                        f"工程源文件格式校验失败: {path}",
+                        details=record,
+                    )
+                record["tolerated"] = True
+                record["tolerated_errors"] = int(lenient_summary.get("error") or 0)
+                record["tolerated_reason"] = (
+                    "非 PCB 文档（不参与本工具的 PCB 读取与改版），"
+                    "其格式兼容性问题记录为告警，不阻断 PCB 分析"
                 )
+                results.append(record)
+                continue
             record["legacy_compatibility"] = True
         results.append(record)
     if not results:

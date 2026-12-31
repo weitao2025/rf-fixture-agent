@@ -274,10 +274,12 @@ for (const polyline of polylines) {
   if (isOutline && polyline.path) {
     const points = [];
     if (Array.isArray(polyline.path) && typeof polyline.path[0] === 'number') {
-      for (let index = 0; index + 1 < polyline.path.length; index += 2) {
-        if (typeof polyline.path[index] === 'number' && typeof polyline.path[index + 1] === 'number') {
-          points.push({ x: polyline.path[index], y: polyline.path[index + 1] });
-        }
+      // EasyEDA path arrays may embed command tokens, e.g. [x0, y0, 'L', x1, y1, ...].
+      // Keep every finite numeric coordinate in order and drop the command tokens so
+      // the x/y pairing never shifts; the Python loader uses the same best-effort rule.
+      const coords = polyline.path.filter(value => typeof value === 'number' && Number.isFinite(value));
+      for (let index = 0; index + 1 < coords.length; index += 2) {
+        points.push({ x: coords[index], y: coords[index + 1] });
       }
     } else if (Array.isArray(polyline.path) && polyline.path[0] === 'R') {
       const x = Number(polyline.path[1]);

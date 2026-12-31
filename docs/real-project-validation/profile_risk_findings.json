@@ -1,0 +1,366 @@
+{
+  "generated_at": "2026-12-31T02:33:00.234459+00:00",
+  "summary": {
+    "total": 3,
+    "severity_counts": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 1,
+      "INFO": 1
+    },
+    "rule_counts": {
+      "ground_return_continuity": 1,
+      "impedance_50ohm": 1,
+      "impedance_discontinuity": 1
+    },
+    "highest_severity": "HIGH",
+    "highest_score": 78.1,
+    "rule_count": 11,
+    "registered_rule_ids": [
+      "impedance_50ohm",
+      "impedance_discontinuity",
+      "harmonic_coupling",
+      "rf_high_current_crosstalk",
+      "ground_return_continuity",
+      "test_port_isolation",
+      "probe_interference",
+      "rf_power_parallel_coupling",
+      "rf_port_ground_continuity",
+      "test_point_clearance",
+      "dfm_basic"
+    ],
+    "core_rule_ids": [
+      "rf_power_parallel_coupling",
+      "rf_port_ground_continuity",
+      "test_point_clearance",
+      "rf_high_current_crosstalk"
+    ],
+    "core_rule_status": {
+      "rf_power_parallel_coupling": {
+        "registered": true,
+        "executed": true,
+        "finding_count": 0
+      },
+      "rf_port_ground_continuity": {
+        "registered": true,
+        "executed": true,
+        "finding_count": 0
+      },
+      "test_point_clearance": {
+        "registered": true,
+        "executed": true,
+        "finding_count": 0
+      },
+      "rf_high_current_crosstalk": {
+        "registered": true,
+        "executed": true,
+        "finding_count": 0
+      }
+    },
+    "core_rules_executed": true,
+    "rule_errors": [],
+    "data_complete": true,
+    "data_gap_count": 0,
+    "data_gaps": [],
+    "rule_conflicts": [],
+    "rule_conflict_count": 0,
+    "llm_advisory_enabled": false,
+    "llm_risk_count": 0,
+    "llm_highest_severity": "NONE",
+    "risk_list_total": 3,
+    "llm_error": null,
+    "basis_counts": {
+      "fixed_rule": 3,
+      "llm_reasoning": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "impedance_discontinuity",
+      "severity": "HIGH",
+      "score": 78.1,
+      "coordinates": [
+        {
+          "x": 2240.0,
+          "y": -680.0,
+          "unit": "mil"
+        }
+      ],
+      "primitive_ids": [
+        "3fba3ad5cb6679bb"
+      ],
+      "nets": [
+        "GPS_ANT"
+      ],
+      "layer_ids": [],
+      "metrics": {
+        "kind": "return_via",
+        "nearest_ground_via_mm": 1.15,
+        "max_return_via_distance_mm": 2.0,
+        "ground_via_count": 58,
+        "inner_layers_without_ground": [
+          15,
+          16
+        ],
+        "data_gap": false
+      },
+      "reason": "GPS_ANT 的换层过孔 3fba3ad5cb6679bb 的地回流完整性不足：最近 GND 过孔 1.15 mm，已满足 ≤ 2.00 mm 的间距要求。 内层 [15, 16] 缺少可识别的地铜几何，换层回流路径不连续。",
+      "recommendation": "在 RF 过孔两侧就近增加 GND 回流过孔（建议 ≤ 2 mm），确认换层处参考平面连续；并用场求解器复核过孔 stub 与反焊盘寄生。",
+      "confidence": "B",
+      "basis_label": "【硬规则】",
+      "uncertainty": "固定规则阈值判定，结果可离线复现；需工程师复核物理准确性。",
+      "cost_assessment": {
+        "cost_level": "MEDIUM",
+        "manufacturing": "线宽突变需要用锥形/阶梯过渡重画局部走线；RF 换层需补回流过孔，可能增加钻孔与局部重布。",
+        "probe": "过渡段或回流过孔若靠近测试点，会压缩探针落点空间，需同步复核探针避让。",
+        "other_rf_channels": "过渡段和回流过孔会改变本通道及共享参考面的寄生参数，其他射频通道需同步复核。",
+        "summary": "属于局部重布+补孔的组合修改，中等代价；更高置信度需在后续落地验证阶段用场求解器或 TDR 复核过渡段。",
+        "estimation_basis": "基于规则类型的工程经验估算，非加工报价或电磁仿真",
+        "disclaimer": "修改代价为工程经验估算，实际以板厂工艺、探针规格和结构评审为准。"
+      },
+      "source": "fixed_rule"
+    },
+    {
+      "rule_id": "ground_return_continuity",
+      "severity": "LOW",
+      "score": 37.5,
+      "coordinates": [
+        {
+          "x": 1775.0,
+          "y": -670.0,
+          "unit": "mil"
+        }
+      ],
+      "primitive_ids": [
+        "95e5178f2cdcc775",
+        "a732a0343eb8f2bb",
+        "676be2ffa329625d",
+        "02f3ee58475cccd9",
+        "f89f464443257c1d",
+        "18f7c97fb0a0e74d",
+        "49e3d3a6737d1a3b",
+        "32b910e9e579f8c0",
+        "fa27e1baa78263d5",
+        "08145cb15281508a"
+      ],
+      "nets": [
+        "GPS_ANT"
+      ],
+      "layer_ids": [
+        1,
+        2
+      ],
+      "metrics": {
+        "coverage_ratio": 0.25,
+        "ground_via_count": 12,
+        "via_density_per_10mm": 8.778,
+        "required_density_per_10mm": 2.0,
+        "split_transition_ratio": 0.0,
+        "real_fill_data": true,
+        "reference_layers": []
+      },
+      "reason": "GPS_ANT 沿线地铜覆盖率 25.0%，13.7 mm 范围内检测到 12 个 GND 过孔（要求密度 2.0 个/10mm），铜面跳变比例 0.0%。",
+      "recommendation": "沿 GPS_ANT 的 13.7 mm 回流路径补全日地铜，将覆盖率从 25% 提升到目标值；按 2.0 个/10mm 至少需要约 3 个缝合地孔（当前 12 个），并避免跨越地平面分割。",
+      "confidence": "A",
+      "basis_label": "【硬规则】",
+      "uncertainty": "固定规则阈值判定，结果可离线复现；需工程师复核物理准确性。",
+      "cost_assessment": {
+        "cost_level": "MEDIUM",
+        "manufacturing": "按具体修改方案确认加工影响。",
+        "probe": "按具体探针位置确认可测性影响。",
+        "other_rf_channels": "按共享参考面和通道耦合确认其他射频通道影响。",
+        "summary": "未登记规则，按通用中等代价估算，需工程师复核。",
+        "estimation_basis": "基于规则类型的工程经验估算，非加工报价或电磁仿真",
+        "disclaimer": "修改代价为工程经验估算，实际以板厂工艺、探针规格和结构评审为准。"
+      },
+      "source": "fixed_rule"
+    },
+    {
+      "rule_id": "impedance_50ohm",
+      "severity": "INFO",
+      "score": 10.0,
+      "coordinates": [],
+      "primitive_ids": [
+        "ec92371e995aad75",
+        "f8572fafe7b3700a"
+      ],
+      "nets": [
+        "GPS_ANT"
+      ],
+      "layer_ids": [
+        1
+      ],
+      "metrics": {
+        "data_gap": true
+      },
+      "reason": "GPS_ANT 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。",
+      "recommendation": "确认参考地层、叠层顺序和 GND 覆铜/焊盘是否完整后重试。",
+      "confidence": "C",
+      "basis_label": "【硬规则】",
+      "uncertainty": "固定规则阈值判定，结果可离线复现；需工程师复核物理准确性。",
+      "cost_assessment": {
+        "cost_level": "MEDIUM",
+        "manufacturing": "修改走线宽度会改变蚀刻/阻焊补偿窗口；目标线宽接近工艺上下限时需板厂确认。",
+        "probe": "一般无直接探针影响；若改宽段连着测试点，需复核探针落点、焊盘和相邻探针空间。",
+        "other_rf_channels": "同一叠层上的其他射频通道需同步复核 50Ω 线宽与耦合间距，可能牵连多条走线。",
+        "summary": "局部改线宽即可落地，但会牵动同层射频通道的阻抗一致性，属于中等代价。",
+        "estimation_basis": "基于规则类型的工程经验估算，非加工报价或电磁仿真",
+        "disclaimer": "修改代价为工程经验估算，实际以板厂工艺、探针规格和结构评审为准。"
+      },
+      "source": "fixed_rule"
+    }
+  ],
+  "risk_list": [
+    {
+      "rule_id": "impedance_discontinuity",
+      "severity": "HIGH",
+      "score": 78.1,
+      "coordinates": [
+        {
+          "x": 2240.0,
+          "y": -680.0,
+          "unit": "mil"
+        }
+      ],
+      "primitive_ids": [
+        "3fba3ad5cb6679bb"
+      ],
+      "nets": [
+        "GPS_ANT"
+      ],
+      "layer_ids": [],
+      "metrics": {
+        "kind": "return_via",
+        "nearest_ground_via_mm": 1.15,
+        "max_return_via_distance_mm": 2.0,
+        "ground_via_count": 58,
+        "inner_layers_without_ground": [
+          15,
+          16
+        ],
+        "data_gap": false
+      },
+      "reason": "GPS_ANT 的换层过孔 3fba3ad5cb6679bb 的地回流完整性不足：最近 GND 过孔 1.15 mm，已满足 ≤ 2.00 mm 的间距要求。 内层 [15, 16] 缺少可识别的地铜几何，换层回流路径不连续。",
+      "recommendation": "在 RF 过孔两侧就近增加 GND 回流过孔（建议 ≤ 2 mm），确认换层处参考平面连续；并用场求解器复核过孔 stub 与反焊盘寄生。",
+      "confidence": "B",
+      "basis_label": "【硬规则】",
+      "uncertainty": "固定规则阈值判定，结果可离线复现；需工程师复核物理准确性。",
+      "cost_assessment": {
+        "cost_level": "MEDIUM",
+        "manufacturing": "线宽突变需要用锥形/阶梯过渡重画局部走线；RF 换层需补回流过孔，可能增加钻孔与局部重布。",
+        "probe": "过渡段或回流过孔若靠近测试点，会压缩探针落点空间，需同步复核探针避让。",
+        "other_rf_channels": "过渡段和回流过孔会改变本通道及共享参考面的寄生参数，其他射频通道需同步复核。",
+        "summary": "属于局部重布+补孔的组合修改，中等代价；更高置信度需在后续落地验证阶段用场求解器或 TDR 复核过渡段。",
+        "estimation_basis": "基于规则类型的工程经验估算，非加工报价或电磁仿真",
+        "disclaimer": "修改代价为工程经验估算，实际以板厂工艺、探针规格和结构评审为准。"
+      },
+      "source": "fixed_rule"
+    },
+    {
+      "rule_id": "ground_return_continuity",
+      "severity": "LOW",
+      "score": 37.5,
+      "coordinates": [
+        {
+          "x": 1775.0,
+          "y": -670.0,
+          "unit": "mil"
+        }
+      ],
+      "primitive_ids": [
+        "95e5178f2cdcc775",
+        "a732a0343eb8f2bb",
+        "676be2ffa329625d",
+        "02f3ee58475cccd9",
+        "f89f464443257c1d",
+        "18f7c97fb0a0e74d",
+        "49e3d3a6737d1a3b",
+        "32b910e9e579f8c0",
+        "fa27e1baa78263d5",
+        "08145cb15281508a"
+      ],
+      "nets": [
+        "GPS_ANT"
+      ],
+      "layer_ids": [
+        1,
+        2
+      ],
+      "metrics": {
+        "coverage_ratio": 0.25,
+        "ground_via_count": 12,
+        "via_density_per_10mm": 8.778,
+        "required_density_per_10mm": 2.0,
+        "split_transition_ratio": 0.0,
+        "real_fill_data": true,
+        "reference_layers": []
+      },
+      "reason": "GPS_ANT 沿线地铜覆盖率 25.0%，13.7 mm 范围内检测到 12 个 GND 过孔（要求密度 2.0 个/10mm），铜面跳变比例 0.0%。",
+      "recommendation": "沿 GPS_ANT 的 13.7 mm 回流路径补全日地铜，将覆盖率从 25% 提升到目标值；按 2.0 个/10mm 至少需要约 3 个缝合地孔（当前 12 个），并避免跨越地平面分割。",
+      "confidence": "A",
+      "basis_label": "【硬规则】",
+      "uncertainty": "固定规则阈值判定，结果可离线复现；需工程师复核物理准确性。",
+      "cost_assessment": {
+        "cost_level": "MEDIUM",
+        "manufacturing": "按具体修改方案确认加工影响。",
+        "probe": "按具体探针位置确认可测性影响。",
+        "other_rf_channels": "按共享参考面和通道耦合确认其他射频通道影响。",
+        "summary": "未登记规则，按通用中等代价估算，需工程师复核。",
+        "estimation_basis": "基于规则类型的工程经验估算，非加工报价或电磁仿真",
+        "disclaimer": "修改代价为工程经验估算，实际以板厂工艺、探针规格和结构评审为准。"
+      },
+      "source": "fixed_rule"
+    },
+    {
+      "rule_id": "impedance_50ohm",
+      "severity": "INFO",
+      "score": 10.0,
+      "coordinates": [],
+      "primitive_ids": [
+        "ec92371e995aad75",
+        "f8572fafe7b3700a"
+      ],
+      "nets": [
+        "GPS_ANT"
+      ],
+      "layer_ids": [
+        1
+      ],
+      "metrics": {
+        "data_gap": true
+      },
+      "reason": "GPS_ANT 在第 1 层附近没有找到可识别的 GND 参考平面，无法计算 50Ω。",
+      "recommendation": "确认参考地层、叠层顺序和 GND 覆铜/焊盘是否完整后重试。",
+      "confidence": "C",
+      "basis_label": "【硬规则】",
+      "uncertainty": "固定规则阈值判定，结果可离线复现；需工程师复核物理准确性。",
+      "cost_assessment": {
+        "cost_level": "MEDIUM",
+        "manufacturing": "修改走线宽度会改变蚀刻/阻焊补偿窗口；目标线宽接近工艺上下限时需板厂确认。",
+        "probe": "一般无直接探针影响；若改宽段连着测试点，需复核探针落点、焊盘和相邻探针空间。",
+        "other_rf_channels": "同一叠层上的其他射频通道需同步复核 50Ω 线宽与耦合间距，可能牵连多条走线。",
+        "summary": "局部改线宽即可落地，但会牵动同层射频通道的阻抗一致性，属于中等代价。",
+        "estimation_basis": "基于规则类型的工程经验估算，非加工报价或电磁仿真",
+        "disclaimer": "修改代价为工程经验估算，实际以板厂工艺、探针规格和结构评审为准。"
+      },
+      "source": "fixed_rule"
+    }
+  ],
+  "llm_advisory": null,
+  "project_file": "D:\\wwt\\XueXi\\rf_fixture_agent\\build\\validation\\gps_tracker\\hardware\\pcb\\nrf52840 gps tracker\\nrf52840 gps tracker.eprj3",
+  "snapshot_counts": {
+    "layers": 262,
+    "nets": 26,
+    "components": 35,
+    "pads": 148,
+    "lines": 376,
+    "arcs": 0,
+    "polylines": 1,
+    "pours": 4,
+    "vias": 72
+  },
+  "drc_total": null,
+  "report_path": "D:\\wwt\\XueXi\\rf_fixture_agent\\build\\validation\\real_gps_report_profile.html",
+  "csv_path": "D:\\wwt\\XueXi\\rf_fixture_agent\\build\\validation\\real_gps_risk_profile.csv"
+}

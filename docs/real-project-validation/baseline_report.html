@@ -1,0 +1,858 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>射频测试工装板 AI 改版与隔离风险评估报告</title>
+  <style>
+    :root {
+      --bg: #0d1117; --panel: #161b22; --panel2: #1c2530; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --warn: #ff8c42;
+      --critical: #ff3b30; --high: #ff8c42; --medium: #ffd166; --low: #6fb3ff; --info: #9aa7b5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .page { max-width: 1480px; margin: 0 auto; padding: 28px 30px 60px; }
+    h1 { font-size: 25px; margin: 0 0 6px; letter-spacing: .2px; }
+    h2 { font-size: 18px; margin: 30px 0 12px; color: #f0f6fc; }
+    h3 { font-size: 15px; margin: 18px 0 8px; }
+    .muted { color: var(--muted); }
+    .subtitle { color: var(--muted); margin-bottom: 16px; }
+    .disclaimer { border: 1px solid #9e6a03; background: #2d210b; color: #f0d58c; padding: 12px 16px; border-radius: 10px; margin: 16px 0 12px; font-weight: 600; }
+    .basis-note { border: 1px solid #1f6feb; background: #0d1f36; color: #cfe4ff; padding: 10px 14px; border-radius: 10px; margin: 0 0 18px; }
+    .data-warning { border: 1px solid #b62324; background: #2d1214; color: #ffb4b4; padding: 12px 16px; border-radius: 10px; margin: 0 0 22px; }
+    .data-warning ul { margin: 8px 0 0 18px; padding: 0; }
+    .data-warning li { margin: 3px 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0 24px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+    .card .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .board-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
+    .board-wrap svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 4px 6px 12px; color: var(--muted); }
+    .toolbar label { cursor: pointer; user-select: none; }
+    .legend { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+    .dot.CRITICAL { background: var(--critical); }
+    .dot.HIGH { background: var(--high); }
+    .dot.MEDIUM { background: var(--medium); }
+    .dot.LOW { background: var(--low); }
+    .dot.INFO { background: var(--info); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .4px; }
+    .badge.CRITICAL { background: rgba(255,59,48,.18); color: var(--critical); border: 1px solid rgba(255,59,48,.5); }
+    .badge.HIGH { background: rgba(255,140,66,.16); color: var(--high); border: 1px solid rgba(255,140,66,.5); }
+    .badge.MEDIUM { background: rgba(255,209,102,.14); color: var(--medium); border: 1px solid rgba(255,209,102,.45); }
+    .badge.LOW { background: rgba(111,179,255,.14); color: var(--low); border: 1px solid rgba(111,179,255,.45); }
+    .badge.INFO { background: rgba(154,167,181,.14); color: var(--info); border: 1px solid rgba(154,167,181,.4); }
+    .basis-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .basis-badge.fixed { background: rgba(88,166,255,.16); color: #9fd3ff; border: 1px solid rgba(88,166,255,.5); }
+    .basis-badge.ai { background: rgba(210,153,255,.16); color: #d2a8ff; border: 1px solid rgba(210,153,255,.5); }
+    .badge.cost-LOW { background: rgba(111,179,255,.14); color: var(--low); border: 1px solid rgba(111,179,255,.45); }
+    .badge.cost-MEDIUM { background: rgba(255,209,102,.14); color: var(--medium); border: 1px solid rgba(255,209,102,.45); }
+    .badge.cost-HIGH { background: rgba(255,140,66,.16); color: var(--high); border: 1px solid rgba(255,140,66,.5); }
+    .badge.cost-UNVERIFIED, .badge.cost-UNASSESSED, .badge.cost-UNKNOWN { background: rgba(154,167,181,.14); color: var(--info); border: 1px solid rgba(154,167,181,.4); }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; }
+    th { background: #1b2430; color: #c9d1d9; font-size: 12px; letter-spacing: .3px; }
+    tr:last-child td { border-bottom: 0; }
+    tr.risk-row { transition: background .15s ease; }
+    tr.risk-row:hover, tr.risk-row.active { background: #202d3b; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .reason { color: #d7dee7; }
+    .recommend { color: #9fd3ff; }
+    .cost { color: #d7dee7; font-size: 12px; min-width: 220px; }
+    .cost-line { margin-top: 3px; }
+    .cost-line b { color: #c9d1d9; }
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 22px; }
+    .kv .row { display: flex; gap: 10px; border-bottom: 1px dashed #252d37; padding: 5px 0; }
+    .kv .k { color: var(--muted); min-width: 105px; }
+    .kv .v { color: #e6edf3; word-break: break-all; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 980px) { .two-col { grid-template-columns: 1fr; } }
+    .note { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--muted); }
+    .conflict { border-left: 4px solid var(--high); }
+    .small { font-size: 12px; }
+    code { background: #202b36; padding: 1px 5px; border-radius: 4px; color: #a5d6ff; }
+    .footer { margin-top: 34px; color: #6b7684; font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <h1>射频测试工装板 AI 改版与隔离风险评估报告</h1>
+  <div class="subtitle">nrf52840 gps tracker · 生成于 2026-12-31T02:23:58.563166+00:00 · 数据来源：嘉立创 EDA CLI 真实工程读取</div>
+  <div class="disclaimer">⚠️ 本评估为辅助参考，不等同 SI/PI 仿真。本报告基于几何与网络规则的工程筛查，仅辅助评估，不能替代射频仿真或实验室测量。本工具是前置设计自查工具：HFSS/ADS/CST 仿真与 TDR/实验室实测属于后续落地验证环节，不属于当前交付范围，也不是使用本工具的前提。</div>
+  <div class="basis-note">
+    结论依据：<span class="basis-badge fixed">【硬规则】</span> 确定性阈值计算，可离线复现；
+    <span class="basis-badge ai">【AI推理】</span> 基于几何摘要的辅助推理，必须由工程师复核。
+    两类结论均不是电磁场求解结果；工具不会用 AI 结论覆盖固定规则结论。
+  </div>
+  
+
+  <div class="cards">
+    <div class="card"><div class="label">风险点</div><div class="value">0</div></div>
+    <div class="card"><div class="label">最高等级</div><div class="value"><span class="badge NONE">NONE</span></div></div>
+    <div class="card"><div class="label">最高评分</div><div class="value">0.0</div></div>
+    <div class="card"><div class="label">规则冲突</div><div class="value">0</div></div>
+    <div class="card"><div class="label">网络 / 焊盘</div><div class="value">26 / 148</div></div>
+    <div class="card"><div class="label">走线 / 覆铜</div><div class="value">376 / 4</div></div>
+    <div class="card"><div class="label">DRC 违规</div><div class="value">None</div></div>
+    <div class="card"><div class="label">变更记录</div><div class="value">0</div></div>
+    <div class="card"><div class="label">数据完整性</div><div class="value">完整</div></div>
+  </div>
+
+  <h2>板级风险定位图</h2>
+  <div class="board-wrap">
+    <div class="toolbar">
+      <label><input type="checkbox" class="layer-toggle" value="1" checked> 顶层</label>
+      <label><input type="checkbox" class="layer-toggle" value="2" checked> 底层</label>
+      <span>圆环编号对应下方风险表序号；黄色焊盘为测试点；悬停标记可联动风险表。</span>
+      <span class="legend">
+        <span><i class="dot CRITICAL"></i>CRITICAL</span>
+        <span><i class="dot HIGH"></i>HIGH</span>
+        <span><i class="dot MEDIUM"></i>MEDIUM</span>
+        <span><i class="dot LOW"></i>LOW</span>
+        <span><i class="dot INFO"></i>INFO</span>
+      </span>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" role="img" aria-label="PCB 板图">
+<defs><filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect x="0" y="0" width="1000" height="620" rx="16" fill="#0d1117"/>
+<polygon points="44.04,460.31 42.08,460.21 40.13,459.92 38.22,459.45 36.37,458.78 34.59,457.94 32.91,456.93 31.33,455.76 29.87,454.44 28.55,452.98 27.38,451.40 26.37,449.71 25.53,447.94 24.86,446.08 24.39,444.18 24.10,442.23 24.00,440.27 24.00,179.73 24.10,177.77 24.39,175.82 24.86,173.92 25.53,172.06 26.37,170.29 27.38,168.60 28.55,167.02 29.87,165.56 31.33,164.24 32.91,163.07 34.59,162.06 36.37,161.22 38.22,160.55 40.13,160.08 42.08,159.79 44.04,159.69 955.96,159.69 957.92,159.79 959.87,160.08 961.78,160.55 963.63,161.22 965.41,162.06 967.09,163.07 968.67,164.24 970.13,165.56 971.45,167.02 972.62,168.60 973.63,170.29 974.47,172.06 975.14,173.92 975.61,175.82 975.90,177.77 976.00,179.73 976.00,440.27 975.90,442.23 975.61,444.18 975.14,446.08 974.47,447.94 973.63,449.71 972.62,451.40 971.45,452.98 970.13,454.44 968.67,455.76 967.09,456.93 965.41,457.94 963.63,458.78 961.78,459.45 959.87,459.92 957.92,460.21 955.96,460.31 44.04,460.31" fill="#182431" stroke="#5b7185" stroke-width="1.5"/>
+<polygon class="layer-1 pour" points="79.26,164.63 79.26,184.79 59.10,184.79 59.10,164.63 79.26,164.63" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="70.30,176.75 69.82,115.63 6.95,113.87 70.30,176.75" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="83.28,178.45 82.27,178.45 32.69,101.84 5.11,104.23 5.11,104.23 8.50,98.71 8.50,98.71 5.11,99.99 5.11,151.00 83.28,178.45" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="80.35,177.00 56.05,102.28 6.15,101.95 6.15,148.21 82.27,177.76 83.28,177.76 69.82,100.41 7.45,101.42 7.45,148.32 81.74,176.46 81.41,176.46 56.05,103.34" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="24.52,187.89 24.51,187.74 24.51,183.41 57.23,157.02 1.11,133.90 28.27,183.73 32.30,187.76 35.45,150.93 -4.26,90.20 -4.26,148.24 93.94,187.76 95.09,186.62 35.45,88.42 -2.47,88.42 -1.81,142.82 95.58,185.03 95.58,184.22 35.02,88.25 -0.18,148.67 95.58,183.52 95.58,182.71 46.91,88.62 1.49,89.07 1.49,89.21 1.63,148.24 94.03,181.87 93.78,181.87 29.09,89.80 2.11,150.89 94.19,181.67 95.09,181.67 36.97,88.21 2.21,88.21 1.67,136.78 96.00,182.53 97.35,182.53 37.34,85.94 1.36,146.35 98.16,182.53 99.51,182.53 46.89,83.67 1.67,150.97 100.31,182.11 101.18,182.11 46.91,82.00 2.10,82.00 2.54,78.29 6.25,148.24 105.58,176.99 105.58,173.82 35.45,78.29 10.32,79.00 11.03,79.00 12.76,78.78 12.97,155.89 104.89,170.85 104.89,172.20 46.91,78.29 10.98,76.88 10.98,150.71 107.11,172.62 27.53,76.47 11.01,76.47 9.63,148.24 107.48,174.69 109.18,176.39 35.45,73.88 7.04,72.47 7.04,141.87 111.70,176.98 112.70,176.98 46.91,70.48 7.22,70.48 8.22,150.29 113.11,175.16 51.24,71.33 9.97,132.45 111.20,174.86 110.18,174.86 109.00,173.69 109.00,172.68 41.45,74.36 11.49,74.36 12.84,138.49 108.88,170.34 108.88,169.80 28.62,74.85 14.13,74.85 14.46,141.15 108.48,168.74 29.16,75.37 15.17,75.40 15.21,75.36 15.21,136.78 108.84,167.97 108.84,167.64 28.62,74.81 16.29,74.81 16.71,138.49 109.33,166.48 109.33,165.12 46.91,74.87 19.08,74.99 19.08,154.19 108.56,164.41 108.37,164.22 48.81,76.33 20.17,134.88 106.80,164.61 105.40,164.61 46.91,78.80 18.57,78.80 17.21,137.40 105.38,166.99 105.38,167.97 34.52,78.18 15.38,80.09 13.48,148.24 103.42,170.67 103.42,172.93 35.45,80.09 10.31,79.38 9.61,79.38 6.96,82.00 4.35,82.00 4.41,136.78 101.18,178.77 100.71,178.77 32.17,83.32 5.02,83.67 5.02,83.67 5.09,136.78 99.51,178.09 98.16,178.09 37.34,85.94 5.40,146.35 97.35,178.09 96.00,178.09 46.91,88.21 5.09,88.21 5.06,146.72 95.09,178.44 94.19,178.44 34.51,89.84 5.12,89.91 5.12,142.46 93.73,177.55 25.02,89.93 6.19,150.68 94.06,177.60 94.96,177.60 38.32,88.31 6.32,88.20 6.32,138.49 96.00,177.82 97.35,177.82 37.34,85.94 6.07,146.35 98.16,177.82 99.51,177.82 46.73,83.67 6.38,153.72 100.29,177.14 101.41,176.01 35.45,82.05 8.22,82.05 11.91,148.24 101.41,171.24 94.70,164.53 104.83,164.53 35.45,78.32 19.39,77.45 20.26,77.19 20.26,148.67 106.85,163.30 35.02,76.49 20.26,75.68 20.26,136.78 108.53,162.92 108.53,162.06 46.91,75.68 22.14,76.12 22.14,77.41 23.43,157.79 106.22,160.20 117.18,160.20 117.34,160.21 117.49,160.23 117.63,160.27 117.77,160.32 117.90,160.38 118.02,160.45 118.14,160.54 118.25,160.64 118.35,160.75 118.44,160.87 118.51,160.99 118.57,161.12 118.62,161.26 118.66,161.40 118.68,161.55 118.69,161.71 118.69,163.38 40.46,65.47 20.60,66.67 20.60,136.78 116.51,163.60 116.51,164.80 46.91,66.67 18.38,65.47 18.38,143.23 118.69,165.02 118.69,167.09 40.46,65.47 16.90,66.67 16.90,136.78 116.51,167.31 116.51,168.51 46.91,66.67 14.67,65.47 14.67,143.23 118.69,168.73 118.69,180.94 40.46,65.47 3.04,66.67 3.04,136.78 116.51,181.16 116.51,182.37 46.91,66.67 0.81,65.47 0.81,143.23 118.69,182.58 118.69,184.65 40.46,65.47 -0.67,66.67 -0.67,136.78 116.51,184.87 116.51,186.07 46.91,66.67 -2.89,65.47 -2.89,143.23 118.69,186.29 118.69,187.74 118.68,187.89 118.66,188.04 118.62,188.18 118.57,188.32 118.51,188.45 118.44,188.58 118.35,188.69 118.25,188.80 118.14,188.90 118.02,188.99 117.90,189.06 117.77,189.13 117.63,189.18 117.49,189.21 117.34,189.23 117.18,189.24 26.02,189.24 25.86,189.23 25.71,189.21 25.57,189.18 25.43,189.13 25.30,189.06 25.18,188.99 25.06,188.90 24.95,188.80 24.85,188.69 24.76,188.58 24.69,188.45 24.63,188.32 24.58,188.18 24.54,188.04 24.52,187.89" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="110.50,182.37 46.91,72.68 0.81,71.48 0.81,136.78 112.72,182.37 112.72,181.16 46.91,71.48 3.04,72.29 3.04,76.38 7.13,126.96 105.92,176.08 56.73,77.28 6.23,73.19 2.14,73.19" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="111.69,163.09 111.01,163.09 46.91,73.19 20.09,73.19 18.89,136.78 111.01,165.31 112.21,165.31 46.91,70.97 18.89,70.97 19.70,70.91 19.75,148.24 112.97,163.48 112.97,162.11 56.73,71.36 22.91,126.96 111.69,162.11 111.69,163.09" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="112.72,167.31 46.91,71.48 16.90,72.68 16.90,136.78 110.50,167.31 110.50,168.51 46.91,72.68 14.67,71.48 14.67,136.78 112.72,168.51 112.72,167.31" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="112.72,184.87 46.91,71.48 -0.67,72.68 -0.67,136.78 110.50,184.87 110.50,186.07 46.91,72.68 -2.89,71.48 -2.89,136.78 112.72,186.07 112.72,184.87" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="26.67,182.42 57.23,159.18 2.11,159.18 15.55,126.46 26.67,167.31 67.97,154.47 16.38,115.72 31.76,167.31 67.97,149.38 16.38,127.82 36.38,168.22 37.10,168.94 35.45,146.05 14.53,145.08 14.53,148.24 39.15,168.94 39.84,168.25 24.90,143.82 15.47,127.80 41.95,167.31 67.97,139.20 16.38,145.17 45.14,168.34 44.55,168.93 43.56,168.93 34.67,140.47 14.63,149.02 42.88,168.93 41.52,168.93 46.91,142.68 14.25,142.68 14.08,142.85 14.08,149.65 40.31,169.43 38.69,169.43 34.04,145.53 14.08,149.35 14.08,149.87 14.60,148.24 33.37,168.90 29.58,168.90 35.45,154.56 14.60,154.78 14.38,155.50 14.38,136.78 27.67,169.82 27.67,170.69 39.96,155.74 12.55,155.74 11.78,143.74 27.67,172.37 27.67,173.23 46.91,155.50 9.95,154.78 9.95,157.98 28.96,173.80 30.94,175.78 30.94,181.31 37.65,153.89 2.27,146.04 29.22,182.42 67.97,157.02" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="27.31,166.12 38.33,157.02 16.55,126.46 24.51,166.31 24.51,161.71 24.52,161.55 24.54,161.40 24.58,161.26 24.63,161.12 24.69,160.99 24.76,160.87 24.85,160.75 24.95,160.64 25.06,160.54 25.18,160.45 25.30,160.38 25.43,160.32 25.57,160.27 25.71,160.23 25.86,160.21 26.02,160.20 91.42,160.20 38.42,93.15 22.57,145.27 90.83,162.36 45.51,162.36 35.45,138.72 21.11,140.86 18.97,142.07 18.97,142.07 19.97,136.78 41.11,163.21 39.70,163.21 32.98,144.29 20.38,150.71 39.10,163.21 37.69,163.21 46.91,146.51 19.97,146.51 19.80,146.86 19.80,142.82 36.36,163.58 35.64,163.58 35.42,163.36 35.45,148.73 20.52,156.30 20.52,148.24 26.94,163.36 26.47,163.84 26.02,163.84 46.91,158.18 19.34,158.18 18.48,136.78 26.02,165.73 26.83,165.73 35.02,156.51 18.10,155.35 27.31,165.67 27.31,166.12" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="28.58,165.66 39.68,154.84 18.48,154.84 19.24,150.16 19.24,150.16 18.73,136.78 34.04,165.47 34.85,165.47 35.02,148.49 18.36,148.67 35.55,165.47 36.36,165.47 40.87,146.86 18.52,146.50 18.52,139.35 37.69,165.59 37.76,165.59 37.76,166.00 35.90,146.71 17.03,151.63 36.61,166.47 59.68,149.38 16.55,115.72 31.76,167.14 67.97,154.47 16.55,145.36 28.58,166.12 28.58,165.66" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="29.22,182.58 28.31,154.39 0.74,154.51 0.86,156.81 29.22,182.58" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="31.87,174.90 33.19,174.90 33.19,175.84 35.45,150.31 7.40,148.46 5.55,151.47 5.55,151.47 8.18,148.24 32.04,175.06 31.87,174.90" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="46.78,174.08 53.90,174.08 53.90,179.44 46.91,129.53 4.00,126.35 4.00,136.78 57.60,179.44 57.60,171.21 46.91,126.35 12.74,128.51 12.74,128.51 14.84,136.78 54.67,168.34 54.01,168.34 38.65,129.02 16.38,114.79 57.22,167.23 68.90,129.02 16.55,115.72 52.13,167.14 67.97,134.11 16.55,147.12 49.08,166.21 50.88,164.40 83.68,164.40 84.44,165.16 26.99,99.28 18.36,100.13 17.52,100.39 17.52,148.24 82.85,166.36 82.63,166.58 82.42,166.58 46.91,101.79 16.60,101.79 16.36,101.90 16.36,139.62 80.75,167.34 44.07,103.14 15.34,147.10 80.51,169.04 36.59,102.69 14.17,142.55 81.27,170.38 40.92,102.73 12.84,102.73 11.49,136.78 81.47,172.72 82.89,172.72 32.98,100.51 11.07,150.71 83.48,172.72 84.89,172.72 46.91,98.29 11.49,98.29 11.52,98.15 11.52,98.15 11.49,136.78 86.05,172.72 87.47,172.72 32.98,95.93 11.07,150.71 88.06,172.72 89.47,172.72 46.91,93.71 11.49,93.71 12.84,136.78 89.47,170.34 88.43,170.34 40.23,94.90 13.94,94.90 13.95,94.39 13.95,156.77 89.43,169.73 89.65,169.73 45.50,92.94 13.99,138.20 90.82,168.60 42.84,92.84 16.07,140.85 89.91,167.32 52.21,94.39 17.25,94.90 17.25,94.90 17.26,150.16 88.66,166.03 30.27,95.18 17.89,96.02 18.72,148.24 87.22,164.78 85.80,164.78 29.41,98.02 19.11,98.71 19.80,91.79 19.80,83.58 11.59,83.58 8.54,83.67 8.45,83.67 9.80,136.78 99.51,173.38 98.16,173.38 37.34,85.94 10.11,146.35 97.35,173.38 96.00,173.38 46.91,88.21 9.80,88.21 8.39,150.71 95.58,175.60 31.28,88.20 7.85,88.24 7.85,155.21 95.47,175.68 95.47,174.88 46.91,88.73 9.32,89.63 9.32,136.78 93.55,174.88 93.55,175.17 33.41,90.69 8.70,91.70 8.70,148.10 91.34,175.26 89.15,175.26 35.45,94.99 8.24,97.58 5.65,126.96 85.62,179.43 56.73,96.68 4.75,94.27 7.15,92.48 7.15,142.46 91.27,177.55 42.92,92.42 5.04,145.42 91.13,179.50 44.54,93.24 3.38,139.15 91.13,181.12 38.27,92.42 1.73,140.77 91.27,183.06 42.92,92.42 -0.48,127.32 92.00,185.63 92.51,185.63 30.72,91.27 -2.22,91.29 -2.20,148.24 91.95,185.70 33.29,185.70 33.29,184.66 35.45,150.58 -0.52,150.61 -0.49,146.76 -0.49,146.60 -0.66,148.24 37.55,184.54 54.55,184.54 35.45,128.69 -0.66,128.07 -0.04,123.89 56.98,181.75 59.80,129.02 1.27,115.72 52.13,182.42 67.97,134.11 1.27,145.36 48.95,181.39 48.95,180.92 40.87,134.44 3.24,134.44 4.05,148.67 49.11,179.29 35.02,134.44 4.75,134.44 5.56,136.78 48.74,177.62 47.88,177.62 39.96,136.27 5.79,136.91 5.79,149.78 46.53,177.66 46.53,174.01 31.51,136.91" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="67.91,176.75 69.82,113.23 6.95,113.87 67.91,176.75" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="81.68,177.69 34.43,101.42 5.78,100.41 5.78,113.87 83.28,176.09 82.27,176.09 34.33,102.01 7.38,102.24 7.38,128.57 80.20,177.00 55.12,102.24 6.00,102.01" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="81.55,181.96 42.92,102.14 0.63,140.77 81.55,184.17 56.37,101.42 -1.94,100.41 -1.94,127.32 84.00,184.17 42.92,99.69 0.63,140.77 84.00,181.96 42.92,99.69 2.83,140.77 84.00,179.76 56.37,100.41 5.40,101.42 5.40,127.32 81.55,179.76 42.92,102.14 2.83,140.77 81.55,181.96" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="34.01,171.83 42.19,149.92 12.80,158.35 33.82,170.84 30.03,149.61 12.80,146.10 12.80,150.19 37.46,171.28 37.46,171.40 34.88,173.97 35.45,148.99 9.27,148.99 8.47,150.35 34.47,175.45 34.47,172.55 35.45,149.41 11.59,149.68" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="38.77,174.90 39.43,174.90 40.03,175.51 40.03,181.39 38.33,144.29 1.27,145.36 38.77,181.39 38.77,174.90" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="39.40,182.58 27.78,144.23 0.79,144.35 0.79,155.91 39.40,182.58" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="41.08,173.11 39.28,142.17 10.33,140.81 10.33,149.02 43.22,173.23 34.67,140.13 10.33,138.78 10.33,149.12 45.25,173.24 45.25,177.66 40.87,138.74 5.56,138.74 4.75,148.67 45.09,179.29 35.02,138.74 4.05,138.74 3.24,142.82 45.25,180.92 45.25,181.33 39.97,139.20 1.27,122.44 42.11,181.86 31.00,141.87 1.74,150.94 41.31,181.39 41.31,175.24 35.45,142.57 8.90,142.75 9.08,136.58 40.84,173.44 31.21,142.61" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="41.01,171.97 41.01,172.36 28.56,142.85 11.53,155.13 41.01,171.97" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="42.40,166.25 35.79,141.75 16.55,147.90 41.49,166.25 42.40,166.25" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="43.69,166.03 45.83,163.89 49.58,163.89 47.93,165.54 47.88,165.54 35.45,136.27 17.96,136.88 17.35,157.43 46.75,166.42 58.88,139.20 16.55,143.13 43.68,166.04 24.34,140.00" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="44.49,182.58 32.41,138.95 0.43,139.45 0.43,151.29 44.49,182.58" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="48.92,168.34 38.65,134.11 16.38,145.04 50.24,168.34 48.92,168.34" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="49.58,182.58 32.41,133.86 0.43,134.36 0.43,151.29 49.58,182.58" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="51.47,168.34 38.65,131.56 16.38,145.04 52.79,168.34 51.47,168.34" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="52.13,182.58 32.41,131.31 0.43,131.81 0.43,151.29 52.13,182.58" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="54.59,182.95 28.31,129.02 1.11,156.81 54.71,182.83 54.59,182.95" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="85.22,166.32 85.52,166.62 41.40,98.32 16.35,149.29 85.35,167.79 31.34,98.74 15.86,98.74 15.86,145.11 84.71,167.40 84.71,167.09 30.35,99.03 16.82,98.47" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-1 pour" points="87.39,167.55 35.51,95.80 16.14,154.17 88.13,167.60 29.52,95.51 15.85,151.96 88.13,168.18 25.92,95.64 15.52,95.97 15.52,148.24 87.27,168.36 87.19,168.45 25.59,96.55 15.19,155.99 87.10,168.34 35.51,96.60 15.85,154.18 87.15,167.60 29.52,96.31" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="24.52,187.89 24.51,187.74 24.51,183.41 36.06,158.22 -0.08,158.22 -0.89,148.24 25.66,185.04 25.84,185.22 35.45,157.40 -1.71,94.53 -1.71,148.24 89.62,185.22 92.97,181.86 112.31,181.86 35.45,70.93 2.02,67.68 5.27,148.24 116.20,177.96 116.20,166.24 35.45,67.68 17.91,70.72 20.96,70.72 21.58,126.96 112.33,160.78 56.73,72.00 21.58,72.00 20.96,73.71 22.67,148.24 109.53,160.83 100.65,160.83 34.93,83.79 23.49,66.51 23.49,66.35 23.48,66.20 23.46,66.06 23.42,65.92 23.37,65.79 23.31,65.67 23.24,65.55 23.15,65.44 23.05,65.34 22.94,65.25 22.82,65.18 22.70,65.12 22.57,65.07 22.43,65.03 22.29,65.01 22.14,65.00 21.98,65.00 -4.05,65.01 -4.20,65.03 -4.35,65.07 -4.49,65.12 -4.63,65.18 -4.76,65.25 -4.89,65.34 -5.00,65.44 -5.11,65.55 -5.21,65.67 -5.30,65.79 -5.37,65.92 -5.44,66.06 -5.49,66.20 -5.52,66.35 -5.54,66.51 -5.55,157.67 -5.55,157.83 -5.54,157.98 -5.52,158.12 -5.49,158.26 -5.44,158.39 -5.37,158.52 -5.30,158.63 -5.21,158.74 -5.11,158.84 -5.00,158.93 -4.89,159.00 -4.76,159.07 -4.63,159.11 -4.49,159.15 -4.35,159.17" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="25.47,174.15 25.47,181.22 36.06,159.18 2.11,159.18 15.55,136.86 26.31,168.12 27.04,168.12 57.58,154.47 16.38,132.47 30.94,168.42 25.66,173.70 35.45,158.22" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="27.04,166.33 26.31,166.33 46.83,159.18 17.38,159.18 21.98,159.17 22.14,159.15 22.29,159.11 22.43,159.07 22.57,159.00 22.70,158.93 22.82,158.84 22.94,158.74 23.05,158.63 23.15,158.52 23.24,158.39 23.31,158.26 23.37,158.12 23.42,157.98 23.46,157.83 23.48,157.67 23.49,92.27 23.49,143.45 90.51,161.29 40.24,92.61 21.11,151.99 21.11,148.24 31.06,162.84 27.96,165.95 35.72,156.66" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="32.71,168.46 49.79,149.38 16.38,115.72 36.85,167.31 56.75,144.71 15.52,144.71 7.94,148.24 39.17,176.20 41.08,178.12 41.08,181.29 50.78,144.29 1.27,115.72 36.85,182.42 34.73,147.22 2.11,146.96 2.11,136.78 37.24,181.07 37.24,178.65 46.91,146.96 5.55,151.67 5.55,136.78 31.51,178.65 31.51,181.07 46.91,151.67 2.11,151.54 2.11,148.96 31.76,182.42 67.97,154.47 1.27,124.81 26.96,181.69 26.26,156.80 2.08,156.94 2.22,156.94 9.28,150.98" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="26.75,183.53 26.90,183.38 26.26,156.73 0.38,124.81 29.22,182.58 67.97,151.93 1.11,115.72 34.31,182.58 67.97,146.84 1.11,115.72 39.40,182.58 58.11,142.08 0.33,141.31 -0.43,156.94 -0.43,156.94" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="32.07,164.37 106.60,164.37 106.19,164.78 85.73,164.78 40.73,98.85 19.00,142.96 84.40,165.46 80.76,165.46 80.54,165.24 35.45,103.60 18.64,131.30 18.64,148.24 51.94,165.24 51.18,165.99 49.79,134.11 16.55,133.90 47.98,165.99 47.58,165.60 35.45,136.56 18.28,143.39 18.28,148.24 39.85,165.60 39.17,166.27 27.27,144.61 17.31,125.34 36.85,167.14 67.97,149.38 16.55,115.72 31.76,167.14 46.06,153.21 17.74,151.62" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="31.76,167.31 26.88,151.89 16.14,152.01 16.02,155.38 31.76,167.31" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="34.69,181.58 34.73,149.38 1.27,148.96 33.93,181.58 34.69,181.58" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="40.26,168.43 50.76,141.75 16.38,145.36 42.58,168.33 42.58,173.88 35.45,140.92 9.36,139.98 8.42,139.98 2.37,143.22 42.36,181.55 42.36,177.85 35.45,141.52 6.29,143.43 8.20,143.43" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="42.06,166.69 29.43,141.75 16.55,154.26 41.83,166.69 42.06,166.69" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="43.86,168.33 38.33,139.20 16.38,133.88 46.09,168.46 46.31,168.67 29.43,137.42 14.84,137.42 10.13,136.78 46.78,174.08 53.90,174.08 53.90,179.16 48.46,179.16 35.45,135.68 4.34,137.60 2.42,146.30 44.98,181.49 44.98,175.00 35.45,138.89 9.14,139.83 10.08,139.83" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="44.61,166.69 29.43,139.20 16.55,154.26 44.37,166.69 44.61,166.69" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="49.47,167.75 29.23,134.11 16.38,154.46 49.69,167.75 49.47,167.75" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="59.80,172.98 82.20,172.98 35.45,101.04 10.90,98.57 13.37,146.12 85.73,169.93 37.57,97.91 14.50,147.85 86.04,168.60 89.54,168.60 51.00,93.82 13.83,132.69 90.99,169.20 91.34,168.86 35.45,92.17 15.28,92.17 16.79,155.94 91.50,166.74 95.68,166.74 105.69,176.74 28.71,77.93 6.69,97.71 6.69,148.24 85.53,177.18 82.41,180.31 58.63,180.31 59.32,179.62 35.45,124.18 4.53,124.18 10.42,123.89" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="67.91,176.75 61.47,113.44 6.25,103.36 6.25,130.97 81.69,177.47 52.72,102.50 7.49,150.02 80.76,176.05 70.25,176.05 61.47,115.78" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="82.09,168.05 83.04,167.09 90.18,167.09 90.25,167.16 90.25,167.28 30.42,93.80 16.36,98.66 16.36,148.24 84.58,167.51 83.98,168.11 82.08,168.11 25.03,101.61" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<polygon class="layer-2 pour" points="96.81,166.06 106.46,166.06 35.45,76.78 17.82,76.04 18.56,145.20 108.29,164.68 112.34,168.73 112.34,173.72 39.79,72.31 9.57,143.90 111.29,175.16 33.40,72.50 8.22,72.50 7.22,136.78 111.70,176.98 112.08,176.98 112.06,177.00 107.24,177.00 51.62,77.10 7.85,86.88" fill="#2e9b62" fill-opacity="0.10" stroke="#2e9b62" stroke-opacity="0.35" stroke-width="0.8"/>
+<line class="layer-2 track" x1="475.82" y1="330.24" x2="591.64" y2="330.24" stroke="#7a8494" stroke-width="3.59" stroke-linecap="round" data-net="GPS_ANT"><title>GPS_ANT · 14.1 mil</title></line>
+<line class="layer-2 track" x1="591.64" y1="330.24" x2="594.18" y2="332.78" stroke="#7a8494" stroke-width="3.59" stroke-linecap="round" data-net="GPS_ANT"><title>GPS_ANT · 14.1 mil</title></line>
+<line class="layer-1 track" x1="594.18" y1="332.78" x2="611.74" y2="332.78" stroke="#7a8494" stroke-width="3.59" stroke-linecap="round" data-net="GPS_ANT"><title>GPS_ANT · 14.1 mil</title></line>
+<line class="layer-1 track" x1="611.74" y1="332.78" x2="611.76" y2="332.80" stroke="#7a8494" stroke-width="3.59" stroke-linecap="round" data-net="GPS_ANT"><title>GPS_ANT · 14.1 mil</title></line>
+<line class="layer-1 track" x1="906.00" y1="322.50" x2="903.83" y2="320.33" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-1 track" x1="903.83" y1="320.33" x2="882.09" y2="320.33" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-1 track" x1="882.09" y1="320.33" x2="865.11" y2="303.35" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-1 track" x1="865.11" y1="303.35" x2="865.11" y2="278.05" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-2 track" x1="63.45" y1="235.04" x2="38.00" y2="235.04" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-2 track" x1="906.00" y1="322.50" x2="908.11" y2="322.50" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-2 track" x1="908.11" y1="322.50" x2="916.35" y2="314.26" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-2 track" x1="916.35" y1="314.26" x2="916.35" y2="246.41" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-1 track" x1="63.45" y1="235.04" x2="63.45" y2="210.69" stroke="#2f7ed8" stroke-width="2.55" stroke-linecap="round" data-net="VBAT"><title>VBAT · 10.0 mil</title></line>
+<line class="layer-1 track" x1="63.45" y1="210.69" x2="63.37" y2="210.60" stroke="#2f7ed8" stroke-width="2.55" stroke-linecap="round" data-net="VBAT"><title>VBAT · 10.0 mil</title></line>
+<line class="layer-1 track" x1="133.65" y1="200.93" x2="140.77" y2="208.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="140.77" y1="208.05" x2="143.55" y2="208.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="48.27" y1="210.60" x2="57.94" y2="200.93" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="57.94" y1="200.93" x2="133.65" y2="200.93" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="143.55" y1="208.05" x2="166.71" y2="208.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="166.71" y1="208.05" x2="167.98" y2="206.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="167.98" y1="206.78" x2="167.98" y2="232.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="167.98" y1="232.33" x2="165.27" y2="235.04" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="BAT_ADC"><title>BAT_ADC · 10.0 mil</title></line>
+<line class="layer-1 track" x1="139.82" y1="235.04" x2="148.72" y2="235.04" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="148.72" y1="235.04" x2="160.42" y2="246.74" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="160.42" y1="246.74" x2="170.12" y2="246.74" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="170.12" y1="246.74" x2="176.98" y2="239.88" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="176.98" y1="239.88" x2="176.98" y2="230.19" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="176.98" y1="230.19" x2="189.55" y2="217.62" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="712.55" y1="200.42" x2="727.82" y2="185.15" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="727.82" y1="185.15" x2="727.82" y2="177.50" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="712.55" y1="200.42" x2="792.73" y2="280.60" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="792.73" y1="280.60" x2="792.73" y2="317.51" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="792.73" y1="317.51" x2="781.43" y2="328.80" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="781.43" y1="328.80" x2="772.36" y2="328.80" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="750.73" y1="328.80" x2="729.90" y2="328.80" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="729.90" y1="328.80" x2="729.09" y2="329.62" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="772.36" y1="328.80" x2="750.73" y2="328.80" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="729.09" y1="329.62" x2="717.56" y2="329.62" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="717.56" y1="329.62" x2="714.40" y2="332.78" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="714.40" y1="332.78" x2="708.99" y2="332.78" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="708.99" y1="332.78" x2="708.97" y2="332.80" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="712.55" y1="200.42" x2="796.63" y2="200.42" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="796.63" y1="200.42" x2="809.36" y2="187.69" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="796.63" y1="200.42" x2="832.27" y2="200.42" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="832.27" y1="200.42" x2="845.00" y2="187.69" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="865.11" y1="278.05" x2="865.11" y2="260.78" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="865.11" y1="260.78" x2="864.61" y2="260.28" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="845.07" y1="278.05" x2="855.09" y2="268.03" stroke="#2e9b62" stroke-width="5.09" stroke-linecap="round" data-net="GND"><title>GND · 20.0 mil</title></line>
+<line class="layer-1 track" x1="855.09" y1="268.03" x2="855.09" y2="260.28" stroke="#2e9b62" stroke-width="5.09" stroke-linecap="round" data-net="GND"><title>GND · 20.0 mil</title></line>
+<line class="layer-1 track" x1="864.61" y1="260.28" x2="861.83" y2="257.50" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="861.83" y1="257.50" x2="861.83" y2="253.36" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="861.83" y1="253.36" x2="859.44" y2="250.98" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="859.44" y1="250.98" x2="850.74" y2="250.98" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="850.74" y1="250.98" x2="848.36" y2="253.36" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="848.36" y1="253.36" x2="848.36" y2="257.50" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="848.36" y1="257.50" x2="845.57" y2="260.28" stroke="#2f7ed8" stroke-width="5.09" stroke-linecap="round" data-net="VBAT"><title>VBAT · 20.0 mil</title></line>
+<line class="layer-1 track" x1="864.61" y1="237.28" x2="865.11" y2="236.78" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 20.0 mil</title></line>
+<line class="layer-1 track" x1="865.11" y1="236.78" x2="865.11" y2="220.78" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 20.0 mil</title></line>
+<line class="layer-1 track" x1="845.57" y1="237.28" x2="864.61" y2="237.28" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 20.0 mil</title></line>
+<line class="layer-1 track" x1="845.57" y1="237.28" x2="845.57" y2="248.43" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="791.45" y1="359.60" x2="787.71" y2="355.85" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_BCKP"><title>GPS_BCKP · 10.0 mil</title></line>
+<line class="layer-1 track" x1="787.71" y1="355.85" x2="772.36" y2="355.85" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_BCKP"><title>GPS_BCKP · 10.0 mil</title></line>
+<line class="layer-1 track" x1="772.36" y1="355.85" x2="750.73" y2="355.85" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_BCKP"><title>GPS_BCKP · 10.0 mil</title></line>
+<line class="layer-1 track" x1="750.73" y1="355.85" x2="750.27" y2="356.31" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_BCKP"><title>GPS_BCKP · 10.0 mil</title></line>
+<line class="layer-1 track" x1="750.27" y1="356.31" x2="730.36" y2="356.31" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_BCKP"><title>GPS_BCKP · 10.0 mil</title></line>
+<line class="layer-1 track" x1="730.36" y1="356.31" x2="728.90" y2="354.85" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_BCKP"><title>GPS_BCKP · 10.0 mil</title></line>
+<line class="layer-1 track" x1="728.90" y1="354.85" x2="708.97" y2="354.85" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_BCKP"><title>GPS_BCKP · 10.0 mil</title></line>
+<line class="layer-1 track" x1="865.11" y1="220.78" x2="865.11" y2="211.44" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="865.11" y1="211.44" x2="859.60" y2="205.93" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-2 track" x1="859.60" y1="205.93" x2="848.56" y2="216.96" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-2 track" x1="848.56" y1="216.96" x2="636.18" y2="216.96" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="664.56" y1="225.32" x2="664.56" y2="228.85" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="664.56" y1="228.85" x2="665.38" y2="229.66" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="636.18" y1="216.96" x2="656.21" y2="216.96" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="656.21" y1="216.96" x2="664.56" y2="225.32" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="636.18" y1="216.96" x2="622.25" y2="230.89" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="622.25" y1="230.89" x2="617.03" y2="230.89" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="617.03" y1="230.89" x2="614.59" y2="233.34" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="614.59" y1="233.34" x2="614.59" y2="236.19" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="614.59" y1="236.19" x2="609.57" y2="236.19" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="614.59" y1="253.73" x2="619.60" y2="253.73" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="619.60" y1="253.73" x2="620.41" y2="254.55" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="620.41" y1="254.55" x2="620.41" y2="257.40" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="620.41" y1="257.40" x2="625.84" y2="262.83" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="625.84" y1="262.83" x2="625.84" y2="278.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="614.59" y1="253.73" x2="614.59" y2="236.19" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="665.38" y1="257.72" x2="660.36" y2="257.72" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="660.36" y1="257.72" x2="660.36" y2="269.31" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="660.36" y1="269.31" x2="651.61" y2="278.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="636.18" y1="216.96" x2="646.33" y2="227.11" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="646.33" y1="227.11" x2="646.33" y2="233.67" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="706.18" y1="194.05" x2="712.55" y2="200.42" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="226.36" y1="264.21" x2="206.00" y2="264.21" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="206.00" y1="264.21" x2="204.89" y2="265.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="204.89" y1="265.33" x2="179.01" y2="265.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="137.36" y1="306.98" x2="137.36" y2="323.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="179.01" y1="265.33" x2="172.24" y2="272.10" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="172.24" y1="272.10" x2="168.43" y2="272.10" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="168.43" y1="272.10" x2="164.94" y2="275.59" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="164.94" y1="275.59" x2="164.94" y2="279.40" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="164.94" y1="279.40" x2="137.36" y2="306.98" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="85.00" y1="290.78" x2="108.26" y2="290.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="FLASH_IO2"><title>FLASH_IO2 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="85.00" y1="265.33" x2="108.26" y2="265.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="69.90" y1="265.33" x2="69.90" y2="290.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="226.36" y1="264.21" x2="242.91" y2="280.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="242.91" y1="280.76" x2="242.91" y2="348.14" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="242.91" y1="348.14" x2="267.09" y2="348.14" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="242.91" y1="363.24" x2="242.91" y2="386.49" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="242.91" y1="386.49" x2="241.64" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="267.09" y1="363.24" x2="267.09" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="189.55" y1="217.62" x2="215.53" y2="217.62" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="215.53" y1="217.62" x2="239.09" y2="194.05" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="239.09" y1="194.05" x2="706.18" y2="194.05" stroke="#7a8494" stroke-width="5.09" stroke-linecap="round" data-net="3.3V_SW"><title>3.3V_SW · 20.0 mil</title></line>
+<line class="layer-1 track" x1="179.01" y1="278.05" x2="172.24" y2="284.83" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="FLASH_IO3"><title>FLASH_IO3 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="172.24" y1="284.83" x2="168.43" y2="284.83" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="FLASH_IO3"><title>FLASH_IO3 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="116.91" y1="208.05" x2="128.45" y2="208.05" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="204.59" y1="206.78" x2="188.02" y2="206.78" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="206.00" y1="299.69" x2="206.00" y2="284.26" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="226.99" y1="299.69" x2="226.99" y2="284.88" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="226.99" y1="284.88" x2="226.36" y2="284.26" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="845.57" y1="248.43" x2="824.55" y2="269.45" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="824.55" y1="269.45" x2="824.55" y2="292.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="824.55" y1="292.05" x2="833.45" y2="300.96" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="833.45" y1="300.96" x2="833.45" y2="332.70" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="960.73" y1="253.87" x2="960.73" y2="242.35" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="960.73" y1="242.35" x2="960.25" y2="241.87" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="960.73" y1="429.51" x2="960.73" y2="417.98" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="960.73" y1="417.98" x2="960.25" y2="417.50" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="844.91" y1="290.78" x2="845.07" y2="290.62" stroke="#2e9b62" stroke-width="7.64" stroke-linecap="round" data-net="GND"><title>GND · 30.0 mil</title></line>
+<line class="layer-1 track" x1="845.07" y1="290.62" x2="845.07" y2="278.05" stroke="#2e9b62" stroke-width="7.64" stroke-linecap="round" data-net="GND"><title>GND · 30.0 mil</title></line>
+<line class="layer-1 track" x1="832.18" y1="223.33" x2="842.52" y2="223.33" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="842.52" y1="223.33" x2="845.07" y2="220.78" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="772.36" y1="295.87" x2="772.36" y2="308.76" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="750.73" y1="295.87" x2="750.73" y2="308.76" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="729.09" y1="305.39" x2="729.09" y2="315.58" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="730.36" y1="380.85" x2="730.36" y2="370.34" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="750.73" y1="388.78" x2="750.73" y2="375.89" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="771.09" y1="388.78" x2="772.36" y2="387.51" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="772.36" y1="387.51" x2="772.36" y2="375.89" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="671.82" y1="292.05" x2="671.82" y2="278.21" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="671.82" y1="278.21" x2="671.66" y2="278.05" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="605.64" y1="292.05" x2="605.64" y2="278.21" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="605.64" y1="278.21" x2="605.80" y2="278.05" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="88.91" y1="387.76" x2="110.55" y2="409.40" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="110.55" y1="409.40" x2="110.55" y2="424.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="110.55" y1="424.42" x2="112.35" y2="426.22" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="63.45" y1="387.76" x2="111.56" y2="435.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_TX"><title>GPS_TX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="111.56" y1="435.87" x2="718.91" y2="435.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_TX"><title>GPS_TX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="718.91" y1="435.87" x2="730.36" y2="424.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_TX"><title>GPS_TX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="730.36" y1="424.42" x2="730.36" y2="409.06" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_TX"><title>GPS_TX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="703.52" y1="426.22" x2="706.30" y2="429.00" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="706.30" y1="429.00" x2="711.15" y2="429.00" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="711.15" y1="429.00" x2="714.58" y2="425.57" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="714.58" y1="425.57" x2="714.58" y2="422.38" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="714.58" y1="422.38" x2="721.45" y2="415.51" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="112.35" y1="426.22" x2="703.52" y2="426.22" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="716.80" y1="403.16" x2="713.19" y2="403.16" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="713.19" y1="403.16" x2="708.97" y2="398.94" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="721.45" y1="415.51" x2="721.45" y2="407.82" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="721.45" y1="407.82" x2="716.80" y2="403.16" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RX"><title>GPS_RX · 10.0 mil</title></line>
+<line class="layer-1 track" x1="730.36" y1="393.96" x2="724.32" y2="387.92" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RXD"><title>GPS_RXD · 10.0 mil</title></line>
+<line class="layer-1 track" x1="724.32" y1="387.92" x2="708.97" y2="387.92" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RXD"><title>GPS_RXD · 10.0 mil</title></line>
+<line class="layer-1 track" x1="190.73" y1="387.76" x2="190.73" y2="315.22" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MOSI"><title>SPI_MOSI · 10.0 mil</title></line>
+<line class="layer-1 track" x1="190.73" y1="315.22" x2="179.01" y2="303.51" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MOSI"><title>SPI_MOSI · 10.0 mil</title></line>
+<line class="layer-1 track" x1="168.43" y1="284.83" x2="151.27" y2="301.99" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="FLASH_IO3"><title>FLASH_IO3 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="151.27" y1="301.99" x2="151.27" y2="322.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="FLASH_IO3"><title>FLASH_IO3 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="151.27" y1="322.69" x2="152.46" y2="323.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="FLASH_IO3"><title>FLASH_IO3 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="165.27" y1="387.76" x2="165.27" y2="306.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_SCK"><title>SPI_SCK · 10.0 mil</title></line>
+<line class="layer-1 track" x1="165.27" y1="306.05" x2="161.45" y2="302.24" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_SCK"><title>SPI_SCK · 10.0 mil</title></line>
+<line class="layer-1 track" x1="161.45" y1="302.24" x2="161.45" y2="299.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_SCK"><title>SPI_SCK · 10.0 mil</title></line>
+<line class="layer-1 track" x1="161.45" y1="299.69" x2="170.36" y2="290.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_SCK"><title>SPI_SCK · 10.0 mil</title></line>
+<line class="layer-1 track" x1="170.36" y1="290.78" x2="179.01" y2="290.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_SCK"><title>SPI_SCK · 10.0 mil</title></line>
+<line class="layer-1 track" x1="108.26" y1="279.84" x2="108.26" y2="278.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="216.18" y1="387.76" x2="205.48" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="205.48" y1="387.76" x2="195.05" y2="398.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="154.84" y1="392.08" x2="154.84" y2="383.44" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="154.84" y1="383.44" x2="160.95" y2="377.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="160.95" y1="377.33" x2="160.95" y2="344.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="122.33" y1="288.32" x2="118.84" y2="284.83" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="118.84" y1="284.83" x2="113.25" y2="284.83" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="113.25" y1="284.83" x2="108.26" y2="279.84" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="195.05" y1="398.20" x2="160.95" y2="398.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="160.95" y1="398.20" x2="154.84" y2="392.08" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="160.95" y1="344.69" x2="145.85" y2="344.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="145.85" y1="344.69" x2="122.33" y2="321.17" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="122.33" y1="321.17" x2="122.33" y2="288.32" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_MISO"><title>SPI_MISO · 10.0 mil</title></line>
+<line class="layer-1 track" x1="179.01" y1="265.33" x2="124.80" y2="265.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="79.81" y1="258.20" x2="72.68" y2="265.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="72.68" y1="265.33" x2="69.90" y2="265.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="124.80" y1="265.33" x2="117.67" y2="258.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="117.67" y1="258.20" x2="79.81" y2="258.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="110.04" y1="398.20" x2="104.45" y2="392.60" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="104.45" y1="392.60" x2="101.64" y2="392.60" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="343.45" y1="387.76" x2="329.45" y2="401.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="329.45" y1="401.76" x2="159.47" y2="401.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="159.47" y1="401.76" x2="155.91" y2="398.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="155.91" y1="398.20" x2="110.04" y2="398.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="101.64" y1="392.60" x2="99.84" y2="390.80" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="99.84" y1="390.80" x2="99.84" y2="317.94" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="99.84" y1="317.94" x2="78.17" y2="296.27" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="78.17" y1="296.27" x2="78.17" y2="272.16" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-1 track" x1="78.17" y1="272.16" x2="85.00" y2="265.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="SPI_CS"><title>SPI_CS · 10.0 mil</title></line>
+<line class="layer-2 track" x1="916.35" y1="246.41" x2="867.47" y2="197.53" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-2 track" x1="867.47" y1="197.53" x2="100.96" y2="197.53" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-2 track" x1="100.96" y1="197.53" x2="63.45" y2="235.04" stroke="#2f7ed8" stroke-width="7.64" stroke-linecap="round" data-net="VBAT"><title>VBAT · 30.0 mil</title></line>
+<line class="layer-2 track" x1="292.55" y1="387.76" x2="303.25" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="767.19" y1="191.42" x2="753.27" y2="177.50" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="318.00" y1="387.76" x2="328.70" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="778.73" y1="177.50" x2="786.35" y2="169.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="786.35" y1="169.87" x2="842.28" y2="169.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="842.28" y1="169.87" x2="860.10" y2="187.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="814.26" y1="177.50" x2="824.46" y2="187.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="753.27" y1="177.50" x2="763.08" y2="177.50" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="763.08" y1="177.50" x2="774.14" y2="188.56" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="774.14" y1="188.56" x2="783.31" y2="188.56" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="783.31" y1="188.56" x2="794.37" y2="177.50" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="794.37" y1="177.50" x2="814.26" y2="177.50" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="619.60" y1="236.19" x2="624.61" y2="236.19" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="625.86" y1="242.46" x2="625.86" y2="237.45" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="625.86" y1="237.45" x2="624.61" y2="236.19" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="625.86" y1="242.46" x2="628.50" y2="242.46" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="628.50" y1="242.46" x2="634.91" y2="236.05" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="608.32" y1="242.46" x2="596.77" y2="242.46" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="596.77" y1="242.46" x2="596.73" y2="242.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="608.32" y1="247.47" x2="607.36" y2="248.43" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="607.36" y1="248.43" x2="607.01" y2="248.43" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="607.01" y1="248.43" x2="605.19" y2="250.26" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="605.19" y1="250.26" x2="596.73" y2="250.26" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="609.57" y1="253.73" x2="603.07" y2="260.24" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="603.07" y1="260.24" x2="601.82" y2="260.24" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="624.61" y1="253.73" x2="628.79" y2="257.92" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="628.79" y1="257.92" x2="634.28" y2="257.92" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="634.47" y1="257.72" x2="634.28" y2="257.92" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="655.35" y1="257.72" x2="650.87" y2="257.72" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="650.87" y1="257.72" x2="650.68" y2="257.91" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="650.68" y1="257.91" x2="641.99" y2="257.91" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="641.99" y1="257.91" x2="641.80" y2="257.72" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="641.80" y1="257.72" x2="634.47" y2="257.72" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="646.33" y1="248.70" x2="636.26" y2="248.70" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="636.26" y1="248.70" x2="636.18" y2="248.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="646.33" y1="253.71" x2="650.82" y2="253.71" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="673.58" y1="239.49" x2="674.39" y2="238.68" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="650.82" y1="253.71" x2="665.04" y2="239.49" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="674.39" y1="238.68" x2="680.65" y2="238.68" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="680.65" y1="238.68" x2="685.82" y2="233.51" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="674.39" y1="243.69" x2="685.82" y2="243.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="674.39" y1="253.71" x2="685.66" y2="253.71" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="685.66" y1="253.71" x2="685.82" y2="253.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 10.0 mil</title></line>
+<line class="layer-1 track" x1="674.39" y1="248.70" x2="673.58" y2="247.89" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="673.58" y1="247.89" x2="670.05" y2="247.89" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="670.05" y1="247.89" x2="667.59" y2="245.43" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="667.59" y1="245.43" x2="667.59" y2="241.95" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="667.59" y1="241.95" x2="670.05" y2="239.49" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="670.05" y1="239.49" x2="673.58" y2="239.49" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="665.04" y1="239.49" x2="670.05" y2="239.49" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="651.61" y1="278.05" x2="625.84" y2="278.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-2 track" x1="601.82" y1="260.24" x2="369.16" y2="260.24" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="634.28" y1="257.92" x2="605.99" y2="286.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-1 track" x1="290.16" y1="200.42" x2="623.45" y2="200.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="226.36" y1="264.21" x2="245.11" y2="245.47" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="245.11" y1="245.47" x2="245.96" y2="245.47" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="256.66" y1="230.72" x2="262.77" y2="224.60" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="262.77" y1="224.60" x2="265.97" y2="224.60" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="265.97" y1="224.60" x2="290.16" y2="200.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="245.96" y1="245.47" x2="256.66" y2="234.77" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="256.66" y1="234.77" x2="256.66" y2="230.72" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="623.45" y1="200.42" x2="636.18" y2="213.15" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="636.18" y1="213.15" x2="636.18" y2="216.96" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-1 track" x1="660.36" y1="257.72" x2="660.36" y2="251.78" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 9.9 mil</title></line>
+<line class="layer-1 track" x1="660.36" y1="251.78" x2="661.25" y2="250.89" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 9.9 mil</title></line>
+<line class="layer-1 track" x1="661.25" y1="250.89" x2="664.49" y2="250.89" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 9.9 mil</title></line>
+<line class="layer-1 track" x1="664.49" y1="250.89" x2="665.38" y2="251.78" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 9.9 mil</title></line>
+<line class="layer-1 track" x1="665.38" y1="251.78" x2="665.38" y2="257.72" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 9.9 mil</title></line>
+<line class="layer-2 track" x1="685.82" y1="243.69" x2="684.55" y2="242.42" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="684.55" y1="242.42" x2="634.28" y2="242.42" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="634.28" y1="242.42" x2="626.44" y2="250.26" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="626.44" y1="250.26" x2="596.73" y2="250.26" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="636.18" y1="248.78" x2="634.73" y2="248.78" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 9.9 mil</title></line>
+<line class="layer-2 track" x1="634.73" y1="248.78" x2="623.28" y2="260.24" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 9.9 mil</title></line>
+<line class="layer-2 track" x1="623.28" y1="260.24" x2="601.82" y2="260.24" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 9.9 mil</title></line>
+<line class="layer-2 track" x1="596.73" y1="250.26" x2="593.35" y2="250.26" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="593.35" y1="250.26" x2="589.72" y2="246.63" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="589.72" y1="246.63" x2="253.23" y2="246.63" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="253.23" y1="246.63" x2="241.64" y2="235.04" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="ACC_INT1"><title>ACC_INT1 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="685.82" y1="253.87" x2="692.85" y2="246.84" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="692.85" y1="246.84" x2="692.85" y2="231.78" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="692.85" y1="231.78" x2="688.42" y2="227.35" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="688.42" y1="227.35" x2="611.80" y2="227.35" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="611.80" y1="227.35" x2="596.73" y2="242.42" stroke="#7a8494" stroke-width="2.52" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="596.73" y1="242.42" x2="578.59" y2="224.28" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="578.59" y1="224.28" x2="328.76" y2="224.28" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="328.76" y1="224.28" x2="318.00" y2="235.04" stroke="#7a8494" stroke-width="2.51" stroke-linecap="round" data-net="ACC_INT2"><title>ACC_INT2 · 9.9 mil</title></line>
+<line class="layer-2 track" x1="216.18" y1="235.04" x2="216.18" y2="301.56" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="216.18" y1="301.56" x2="227.45" y2="312.83" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="227.45" y1="312.83" x2="227.45" y2="390.15" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="227.45" y1="390.15" x2="236.53" y2="399.23" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-1 track" x1="730.36" y1="375.60" x2="730.36" y2="370.34" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="689.70" y1="415.24" x2="691.84" y2="415.24" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="691.84" y1="415.24" x2="697.11" y2="409.97" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="697.11" y1="409.97" x2="708.97" y2="409.97" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="611.76" y1="343.83" x2="623.62" y2="343.83" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="623.62" y1="343.83" x2="624.45" y2="342.99" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="624.45" y1="342.99" x2="627.27" y2="342.99" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="627.27" y1="321.33" x2="624.07" y2="321.33" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="624.07" y1="321.33" x2="623.62" y2="321.78" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-1 track" x1="623.62" y1="321.78" x2="611.76" y2="321.78" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-2 track" x1="267.09" y1="235.04" x2="255.32" y2="223.27" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="255.32" y1="223.27" x2="186.97" y2="223.27" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="186.97" y1="223.27" x2="180.24" y2="230.00" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="180.24" y1="230.00" x2="180.24" y2="320.31" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="180.24" y1="320.31" x2="201.23" y2="341.29" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="201.23" y1="341.29" x2="201.23" y2="388.40" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="201.23" y1="388.40" x2="217.09" y2="404.26" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="217.09" y1="404.26" x2="658.26" y2="404.26" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="658.26" y1="404.26" x2="696.65" y2="365.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-1 track" x1="708.97" y1="365.87" x2="696.65" y2="365.87" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_EN"><title>GPS_EN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="292.54" y1="235.04" x2="307.91" y2="219.67" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="USER_BTN"><title>USER_BTN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="307.91" y1="219.67" x2="584.89" y2="219.67" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="USER_BTN"><title>USER_BTN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="584.89" y1="219.67" x2="588.99" y2="223.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="USER_BTN"><title>USER_BTN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="588.99" y1="223.76" x2="743.46" y2="223.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="USER_BTN"><title>USER_BTN · 10.0 mil</title></line>
+<line class="layer-2 track" x1="743.46" y1="223.76" x2="849.01" y2="329.31" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="USER_BTN"><title>USER_BTN · 10.0 mil</title></line>
+<line class="layer-1 track" x1="849.01" y1="329.31" x2="900.12" y2="380.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="USER_BTN"><title>USER_BTN · 10.0 mil</title></line>
+<line class="layer-1 track" x1="900.12" y1="204.79" x2="907.27" y2="197.63" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-1 track" x1="907.27" y1="197.63" x2="907.27" y2="178.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="675.64" y1="410.42" x2="46.91" y2="410.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="46.91" y1="410.42" x2="45.11" y2="408.62" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="45.11" y1="304.29" x2="114.36" y2="235.04" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="45.11" y1="408.62" x2="45.11" y2="395.41" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="45.11" y1="395.41" x2="48.43" y2="392.08" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="48.43" y1="392.08" x2="48.43" y2="383.44" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="48.43" y1="383.44" x2="45.11" y2="380.12" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="45.11" y1="380.12" x2="45.11" y2="304.29" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-1 track" x1="708.97" y1="321.78" x2="675.52" y2="321.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-1 track" x1="675.52" y1="321.78" x2="645.99" y2="351.31" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-1 track" x1="108.26" y1="313.95" x2="108.26" y2="303.51" stroke="#2e9b62" stroke-width="2.55" stroke-linecap="round" data-net="GND"><title>GND · 10.0 mil</title></line>
+<line class="layer-2 track" x1="605.99" y1="286.20" x2="379.35" y2="286.20" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="303.25" y1="387.76" x2="318.77" y2="372.24" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="318.77" y1="372.24" x2="610.73" y2="372.24" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="360.75" y1="366.40" x2="288.45" y2="366.40" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="288.45" y1="366.40" x2="267.09" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="379.35" y1="286.20" x2="372.73" y2="292.83" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="372.73" y1="292.83" x2="372.73" y2="354.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="372.73" y1="354.42" x2="360.75" y2="366.40" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SDA"><title>ACC_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="369.16" y1="260.24" x2="362.55" y2="266.85" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="362.55" y1="356.96" x2="358.73" y2="360.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="358.73" y1="360.78" x2="268.62" y2="360.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="268.62" y1="360.78" x2="241.64" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="362.55" y1="266.85" x2="362.55" y2="356.96" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="ACC_SCL"><title>ACC_SCL · 10.0 mil</title></line>
+<line class="layer-1 track" x1="833.45" y1="332.70" x2="791.45" y2="374.70" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="3.3V_AON"><title>3.3V_AON · 10.0 mil</title></line>
+<line class="layer-2 track" x1="907.27" y1="178.78" x2="907.27" y2="192.78" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="907.27" y1="192.78" x2="939.63" y2="225.14" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="939.63" y1="225.14" x2="939.63" y2="342.43" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="939.63" y1="342.43" x2="907.06" y2="375.00" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="907.06" y1="375.00" x2="711.06" y2="375.00" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="711.06" y1="375.00" x2="675.64" y2="410.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="RST"><title>RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="879.26" y1="177.50" x2="778.73" y2="177.50" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="932.73" y1="230.96" x2="879.26" y2="177.50" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="915.00" y1="345.42" x2="932.73" y2="327.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="932.73" y1="327.69" x2="932.73" y2="230.96" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="610.73" y1="372.24" x2="643.82" y2="339.15" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="643.82" y1="339.15" x2="907.27" y2="339.15" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="907.27" y1="339.15" x2="926.36" y2="320.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="926.36" y1="320.05" x2="926.36" y2="243.69" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="926.36" y1="243.69" x2="874.09" y2="191.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="874.09" y1="191.42" x2="767.19" y2="191.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SCL"><title>OLED_SCL · 10.0 mil</title></line>
+<line class="layer-2 track" x1="236.53" y1="399.23" x2="614.28" y2="399.23" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="614.28" y1="399.23" x2="645.99" y2="367.52" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="645.99" y1="367.52" x2="645.99" y2="351.31" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="GPS_RST"><title>GPS_RST · 10.0 mil</title></line>
+<line class="layer-2 track" x1="643.60" y1="345.42" x2="915.00" y2="345.42" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="643.60" y1="345.42" x2="636.18" y2="352.84" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="636.18" y1="352.84" x2="636.18" y2="364.60" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="636.18" y1="364.60" x2="610.73" y2="390.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="610.73" y1="390.05" x2="363.82" y2="390.05" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="363.82" y1="390.05" x2="351.09" y2="377.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="351.09" y1="377.33" x2="339.13" y2="377.33" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<line class="layer-2 track" x1="339.13" y1="377.33" x2="328.70" y2="387.76" stroke="#7a8494" stroke-width="2.55" stroke-linecap="round" data-net="OLED_SDA"><title>OLED_SDA · 10.0 mil</title></line>
+<circle class="layer-12 pad" cx="778.73" cy="177.48" r="8.27" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · OLED_SDA</title></circle>
+<circle class="layer-12 pad" cx="753.27" cy="177.48" r="8.27" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · OLED_SCL</title></circle>
+<circle class="layer-12 pad" cx="727.82" cy="177.48" r="8.27" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · 3.3V_SW</title></circle>
+<circle class="layer-12 pad" cx="702.36" cy="177.51" r="8.27" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GND</title></circle>
+<circle class="layer-12 pad" cx="38.00" cy="387.76" r="7.64" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>26 · GND</title></circle>
+<circle class="layer-12 pad" cx="63.45" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>25 · GPS_TX</title></circle>
+<circle class="layer-12 pad" cx="88.91" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>24 · GPS_RX</title></circle>
+<circle class="layer-12 pad" cx="114.36" cy="387.76" r="7.64" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>23 · GND</title></circle>
+<circle class="layer-12 pad" cx="139.82" cy="387.76" r="7.64" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>22 · GND</title></circle>
+<circle class="layer-12 pad" cx="165.27" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>21 · SPI_SCK</title></circle>
+<circle class="layer-12 pad" cx="190.73" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>20 · SPI_MOSI</title></circle>
+<circle class="layer-12 pad" cx="216.18" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>19 · SPI_MISO</title></circle>
+<circle class="layer-12 pad" cx="241.64" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>18 · ACC_SCL</title></circle>
+<circle class="layer-12 pad" cx="267.09" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>17 · ACC_SDA</title></circle>
+<circle class="layer-12 pad" cx="292.55" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>16 · OLED_SCL</title></circle>
+<circle class="layer-12 pad" cx="318.00" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>15 · OLED_SDA</title></circle>
+<circle class="layer-12 pad" cx="343.45" cy="387.76" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>14 · SPI_CS</title></circle>
+<circle class="layer-12 pad" cx="343.45" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>13 · </title></circle>
+<circle class="layer-12 pad" cx="318.00" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>12 · ACC_INT2</title></circle>
+<circle class="layer-12 pad" cx="292.55" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>11 · USER_BTN</title></circle>
+<circle class="layer-12 pad" cx="267.09" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>10 · GPS_EN</title></circle>
+<circle class="layer-12 pad" cx="241.64" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>9 · ACC_INT1</title></circle>
+<circle class="layer-12 pad" cx="216.18" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>8 · GPS_RST</title></circle>
+<circle class="layer-12 pad" cx="190.73" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>7 · </title></circle>
+<circle class="layer-12 pad" cx="165.27" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>6 · BAT_ADC</title></circle>
+<circle class="layer-12 pad" cx="139.82" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>5 · 3.3V_SW</title></circle>
+<circle class="layer-12 pad" cx="114.36" cy="235.04" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · RST</title></circle>
+<circle class="layer-12 pad" cx="88.91" cy="235.04" r="7.64" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · GND</title></circle>
+<circle class="layer-12 pad" cx="63.45" cy="235.04" r="7.64" fill="#2f7ed8" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · VBAT</title></circle>
+<circle class="layer-12 pad" cx="38.00" cy="235.04" r="7.64" fill="#2f7ed8" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · VBAT</title></circle>
+<circle class="layer-1 pad" cx="900.12" cy="380.43" r="6.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · USER_BTN</title></circle>
+<circle class="layer-1 pad" cx="960.24" cy="380.43" r="6.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · </title></circle>
+<circle class="layer-1 pad" cx="900.12" cy="417.49" r="6.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · </title></circle>
+<circle class="layer-1 pad" cx="960.24" cy="417.49" r="6.01" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · GND</title></circle>
+<circle class="layer-1 pad" cx="900.12" cy="204.80" r="6.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · RST</title></circle>
+<circle class="layer-1 pad" cx="960.24" cy="204.80" r="6.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · </title></circle>
+<circle class="layer-1 pad" cx="900.12" cy="241.86" r="6.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · </title></circle>
+<circle class="layer-1 pad" cx="960.24" cy="241.86" r="6.01" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · GND</title></circle>
+<circle class="layer-1 pad" cx="63.38" cy="210.60" r="4.33" fill="#2f7ed8" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · VBAT</title></circle>
+<circle class="layer-1 pad" cx="48.26" cy="210.60" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · BAT_ADC</title></circle>
+<circle class="layer-1 pad" cx="143.56" cy="208.05" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · BAT_ADC</title></circle>
+<circle class="layer-1 pad" cx="128.44" cy="208.05" r="4.33" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GND</title></circle>
+<circle class="layer-1 pad" cx="188.03" cy="206.78" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="167.97" cy="206.78" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · BAT_ADC</title></circle>
+<circle class="layer-1 pad" cx="85.01" cy="265.33" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · SPI_CS</title></circle>
+<circle class="layer-1 pad" cx="69.89" cy="265.33" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="85.01" cy="290.78" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · FLASH_IO2</title></circle>
+<circle class="layer-1 pad" cx="69.89" cy="290.78" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="152.47" cy="323.87" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · FLASH_IO3</title></circle>
+<circle class="layer-1 pad" cx="137.35" cy="323.87" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="206.00" cy="284.27" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="206.00" cy="264.21" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="226.36" cy="284.27" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="226.36" cy="264.21" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="242.91" cy="363.25" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · ACC_SCL</title></circle>
+<circle class="layer-1 pad" cx="242.91" cy="348.13" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="267.09" cy="363.25" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · ACC_SDA</title></circle>
+<circle class="layer-1 pad" cx="267.09" cy="348.13" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="608.33" cy="247.46" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>12 · ACC_INT1</title></circle>
+<circle class="layer-1 pad" cx="608.33" cy="242.47" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>11 · ACC_INT2</title></circle>
+<circle class="layer-1 pad" cx="609.58" cy="236.18" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>10 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="614.60" cy="236.18" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>9 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="619.59" cy="236.18" r="2.51" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>8 · GND</title></circle>
+<circle class="layer-1 pad" cx="624.60" cy="236.18" r="2.51" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>7 · GND</title></circle>
+<circle class="layer-1 pad" cx="625.87" cy="242.47" r="2.51" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>6 · GND</title></circle>
+<circle class="layer-1 pad" cx="625.87" cy="247.46" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>5 · </title></circle>
+<circle class="layer-1 pad" cx="624.60" cy="253.72" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · ACC_SDA</title></circle>
+<circle class="layer-1 pad" cx="619.59" cy="253.72" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="614.60" cy="253.72" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="609.58" cy="253.72" r="2.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · ACC_SCL</title></circle>
+<circle class="layer-1 pad" cx="646.34" cy="233.66" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="646.34" cy="238.68" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · </title></circle>
+<circle class="layer-1 pad" cx="646.34" cy="243.69" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · </title></circle>
+<circle class="layer-1 pad" cx="646.34" cy="248.71" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · ACC_SCL</title></circle>
+<circle class="layer-1 pad" cx="646.34" cy="253.72" r="4.01" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>5 · GND</title></circle>
+<circle class="layer-1 pad" cx="655.35" cy="257.72" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>6 · ACC_SDA</title></circle>
+<circle class="layer-1 pad" cx="660.36" cy="257.72" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>7 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="665.38" cy="257.72" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>8 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="674.39" cy="253.72" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>9 · ACC_INT2</title></circle>
+<circle class="layer-1 pad" cx="674.39" cy="248.71" r="4.01" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>10 · GND</title></circle>
+<circle class="layer-1 pad" cx="674.39" cy="243.69" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>11 · ACC_INT1</title></circle>
+<circle class="layer-1 pad" cx="674.39" cy="238.68" r="4.01" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>12 · GND</title></circle>
+<circle class="layer-1 pad" cx="674.39" cy="233.66" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>13 · </title></circle>
+<circle class="layer-1 pad" cx="665.38" cy="229.67" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>14 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="660.36" cy="229.67" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>15 · </title></circle>
+<circle class="layer-1 pad" cx="655.35" cy="229.67" r="4.01" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>16 · </title></circle>
+<circle class="layer-1 pad" cx="625.85" cy="278.05" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="605.79" cy="278.05" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GND</title></circle>
+<circle class="layer-1 pad" cx="671.67" cy="278.05" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="651.61" cy="278.05" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="824.47" cy="187.69" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · OLED_SCL</title></circle>
+<circle class="layer-1 pad" cx="809.35" cy="187.69" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_SW</title></circle>
+<circle class="layer-1 pad" cx="860.11" cy="187.69" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · OLED_SDA</title></circle>
+<circle class="layer-1 pad" cx="844.99" cy="187.69" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_SW</title></circle>
+<circle class="layer-1 pad" cx="865.12" cy="220.78" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="845.06" cy="220.78" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GND</title></circle>
+<circle class="layer-1 pad" cx="865.12" cy="278.05" r="7.06" fill="#2f7ed8" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · VBAT</title></circle>
+<circle class="layer-1 pad" cx="845.06" cy="278.05" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GND</title></circle>
+<circle class="layer-1 pad" cx="845.57" cy="260.29" r="5.23" fill="#2f7ed8" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · VBAT</title></circle>
+<circle class="layer-1 pad" cx="855.09" cy="260.29" r="5.23" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="864.61" cy="260.29" r="5.23" fill="#2f7ed8" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · VBAT</title></circle>
+<circle class="layer-1 pad" cx="864.61" cy="237.28" r="5.23" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="845.57" cy="237.28" r="5.23" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>5 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="791.45" cy="359.59" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GPS_BCKP</title></circle>
+<circle class="layer-1 pad" cx="791.45" cy="374.71" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="772.36" cy="375.90" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="772.36" cy="355.84" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GPS_BCKP</title></circle>
+<circle class="layer-1 pad" cx="750.73" cy="375.90" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="750.73" cy="355.84" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GPS_BCKP</title></circle>
+<circle class="layer-1 pad" cx="730.36" cy="393.95" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GPS_RXD</title></circle>
+<circle class="layer-1 pad" cx="730.36" cy="409.07" r="4.33" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GPS_TX</title></circle>
+<circle class="layer-1 pad" cx="730.36" cy="370.35" r="4.51" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="730.36" cy="356.30" r="4.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GPS_BCKP</title></circle>
+<circle class="layer-1 pad" cx="772.36" cy="328.81" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · 3.3V_SW</title></circle>
+<circle class="layer-1 pad" cx="772.36" cy="308.75" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GND</title></circle>
+<circle class="layer-1 pad" cx="750.73" cy="308.75" r="7.06" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="750.73" cy="328.81" r="7.06" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_SW</title></circle>
+<circle class="layer-1 pad" cx="729.09" cy="315.57" r="4.51" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-1 pad" cx="729.09" cy="329.63" r="4.51" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · 3.3V_SW</title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="409.96" r="9.02" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GND</title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="398.94" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GPS_RX</title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="387.92" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · GPS_RXD</title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="376.89" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · </title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="365.87" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>5 · GPS_EN</title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="354.85" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>6 · GPS_BCKP</title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="343.83" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>7 · </title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="332.81" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>8 · 3.3V_SW</title></circle>
+<circle class="layer-1 pad" cx="708.96" cy="321.79" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>9 · GPS_RST</title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="332.81" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>11 · GPS_ANT</title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="354.85" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>13 · </title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="365.87" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>14 · </title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="376.89" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>15 · </title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="387.92" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>16 · </title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="398.94" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>17 · </title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="409.96" r="9.02" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>18 · </title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="321.79" r="9.02" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>10 · GND</title></circle>
+<circle class="layer-1 pad" cx="611.77" cy="343.83" r="9.02" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>12 · GND</title></circle>
+<circle class="layer-1 pad" cx="108.25" cy="265.33" r="11.28" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · SPI_CS</title></circle>
+<circle class="layer-1 pad" cx="108.25" cy="278.05" r="11.28" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · SPI_MISO</title></circle>
+<circle class="layer-1 pad" cx="108.25" cy="290.78" r="11.28" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>3 · FLASH_IO2</title></circle>
+<circle class="layer-1 pad" cx="108.25" cy="303.51" r="11.28" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>4 · GND</title></circle>
+<circle class="layer-1 pad" cx="179.02" cy="265.33" r="11.28" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>8 · 3.3V_AON</title></circle>
+<circle class="layer-1 pad" cx="179.02" cy="278.05" r="11.28" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>7 · FLASH_IO3</title></circle>
+<circle class="layer-1 pad" cx="179.02" cy="290.78" r="11.28" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>6 · SPI_SCK</title></circle>
+<circle class="layer-1 pad" cx="179.02" cy="303.51" r="11.28" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>5 · SPI_MOSI</title></circle>
+<circle class="layer-12 pad" cx="906.00" cy="309.97" r="5.01" fill="#2e9b62" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>2 · GND</title></circle>
+<circle class="layer-12 pad" cx="906.00" cy="322.50" r="5.01" fill="#2f7ed8" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · VBAT</title></circle>
+<circle class="layer-12 pad" cx="475.82" cy="330.24" r="7.64" fill="#7a8494" fill-opacity="0.9" stroke="#f0f6fc" stroke-width="0.7"><title>1 · GPS_ANT</title></circle>
+<circle class="via" cx="594.18" cy="332.78" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="595.45" cy="321.33" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="583.34" cy="321.33" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="583.34" cy="342.99" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="596.73" cy="345.51" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="627.27" cy="321.33" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="627.27" cy="342.99" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="859.60" cy="205.93" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="636.18" cy="216.96" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="116.91" cy="208.05" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="204.59" cy="206.78" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="206.00" cy="299.69" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="226.99" cy="299.69" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="605.64" cy="292.05" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="671.82" cy="292.05" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="729.09" cy="305.39" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="750.73" cy="295.87" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="772.36" cy="295.87" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="730.36" cy="380.85" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="750.73" cy="388.78" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="771.09" cy="388.78" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="708.73" cy="423.15" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="844.91" cy="290.78" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="832.18" cy="223.33" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="960.73" cy="253.87" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="960.73" cy="429.51" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="596.73" cy="242.42" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="596.73" cy="250.26" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="601.82" cy="260.24" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="634.28" cy="257.92" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="636.18" cy="248.78" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="685.82" cy="253.87" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="685.82" cy="243.69" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="685.82" cy="233.51" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="634.91" cy="236.05" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="696.65" cy="365.87" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="689.70" cy="415.24" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="849.01" cy="329.31" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="907.27" cy="178.78" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="645.99" cy="351.31" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="108.26" cy="313.95" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="80.03" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="80.03" cy="251.56" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="181.84" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="130.93" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="130.93" cy="251.56" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="232.75" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="385.48" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="436.39" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="487.30" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="538.21" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="589.12" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="385.48" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="436.39" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="487.30" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="538.21" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="589.12" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="640.03" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="690.93" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="741.84" cy="251.56" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="792.75" cy="251.56" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="843.66" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="894.57" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="741.84" cy="404.28" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="792.75" cy="404.28" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="843.66" cy="404.28" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="894.57" cy="404.28" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="945.48" cy="404.28" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="945.48" cy="353.37" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="945.48" cy="302.47" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="945.48" cy="251.56" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<circle class="via" cx="945.48" cy="200.65" r="2.2" fill="#c9d1d9" fill-opacity="0.8"/>
+<text x="24.0" y="612.0" fill="#8b949e" font-size="10">板框坐标：X 0…3740 mil / Y -1181…0 mil</text>
+</svg>
+  </div>
+
+  <h2>射频专项风险清单</h2>
+  
+  
+  <div class="note">当前规则引擎未命中风险。请确认网络角色、频率和叠层配置是否完整。</div>
+  
+  
+
+  <h2>规则冲突（未自动取舍）</h2>
+  
+  <div class="note">本次评估未检出规则间冲突；这不等于工程无风险，仍需按风险清单做人工复核。更高置信度的仿真/实测属于后续落地验证环节。</div>
+  
+
+  <h2>LLM 几何推理辅助评估（可选）</h2>
+  
+  <div class="note">LLM 增强未启用（LLM 几何推理未启用）；本报告结论完全来自固定规则引擎，可离线复现。</div>
+  
+
+  <h2>工具边界：本工具 vs 通用 EDA DFM vs 射频仿真</h2>
+  <table>
+    <thead><tr><th>维度</th><th>本工具（射频测试工装 Agent）</th><th>通用 EDA DFM</th><th>射频仿真工具（HFSS/ADS/CST）</th></tr></thead>
+    <tbody>
+      <tr><td>输入</td><td>真实 `.eprj3` 的几何、网络、叠层和坐标；可选 BOM/点位/Gerber 清单</td><td>版图、工艺规则、叠层/材料库</td><td>3D 模型、材料参数、边界条件、端口/激励</td></tr>
+      <tr><td>输出</td><td>固定规则风险清单、AI 辅助线索、改版建议、修改代价、HTML 报告</td><td>DRC/DFM 违规、间距/线宽/环宽等制造检查</td><td>S 参数、阻抗、场分布、眼图、谐振/隔离仿真</td></tr>
+      <tr><td>物理精度</td><td>一阶几何/公式筛查与工程规则</td><td>几何/制造规则检查</td><td>全波或电路级数值求解</td></tr>
+      <tr><td>速度</td><td>秒级到分钟级</td><td>分钟级</td><td>分钟到小时级</td></tr>
+      <tr><td>边界</td><td>不做场求解、不做完整 CAM、不做自动布局布线；不能替代仿真与实测</td><td>不做射频耦合/回流机理分析</td><td>需要准确模型与材料参数，不能直接替代产线测试</td></tr>
+    </tbody>
+  </table>
+
+  <h2>变更记录</h2>
+  
+  <div class="note">本次为基线分析或 dry-run，没有写入工程变更。</div>
+  
+
+  <h2>证据与可复现信息</h2>
+  <div class="two-col">
+    <div class="kv">
+      <div class="row"><span class="k">工程文件</span><span class="v"><code>D:\wwt\XueXi\rf_fixture_agent\build\validation\gps_tracker\hardware\pcb\nrf52840 gps tracker\nrf52840 gps tracker.eprj3</code></span></div>
+      <div class="row"><span class="k">修改前哈希</span><span class="v"><code>fadfb8d828c09d1b81504c10bc5c07fc6ec4e62a2e7ca2f4d665dcfbe6c92b8f</code></span></div>
+      <div class="row"><span class="k">修改后哈希</span><span class="v"><code>fadfb8d828c09d1b81504c10bc5c07fc6ec4e62a2e7ca2f4d665dcfbe6c92b8f</code></span></div>
+      <div class="row"><span class="k">CLI 版本</span><span class="v">4.1.128.eafc08c8</span></div>
+      <div class="row"><span class="k">会话 ID</span><span class="v"><code>af3f3547-ff0b-4b72-8f60-67054df08542</code></span></div>
+      <div class="row"><span class="k">DRC 前 / 后</span><span class="v">None / None</span></div>
+      <div class="row"><span class="k">结论依据计数</span><span class="v">【硬规则】0 条；【AI推理】0 条</span></div>
+    </div>
+    <div class="note">
+      <h3>数据真实性与边界</h3>
+      <p>本报告的所有图元、坐标、网络、铜皮、叠层与 DRC 数据均来自 <code>lceda-pro</code> 对 <code>.eprj3</code> 工程的真实读取；风险坐标是规则引擎基于真实几何计算的结果，不是预设演示数据。</p>
+      <p>修改后的工程经过保存、关闭、重新打开并重新提取快照；变更记录来自修改前后快照差分，不是动作脚本自报。</p>
+      <p>本工具是前置设计自查与改版辅助工具，不是 HFSS/ADS/CST 等射频仿真器，也不是完整 CAM/DFM 平台；任何改版都必须经过工程师评审。仿真与打样实测属于后续落地验证环节，不属于当前交付范围。</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    生成器：rf-fixture-agent · 规则版本：a3b93d16a0dd · 本评估为辅助参考，不等同 SI/PI 仿真。本报告基于几何与网络规则的工程筛查，仅辅助评估，不能替代射频仿真或实验室测量。仿真与 TDR 实测属于后续落地验证环节，不属于当前交付范围。
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.layer-toggle').forEach(function (box) {
+    box.addEventListener('change', function () {
+      var layer = this.value;
+      var visible = this.checked;
+      document.querySelectorAll('.layer-' + layer).forEach(function (node) {
+        node.style.display = visible ? '' : 'none';
+      });
+    });
+  });
+  document.querySelectorAll('.risk-marker').forEach(function (marker) {
+    var index = marker.getAttribute('data-risk-index');
+    var row = document.getElementById('risk-row-' + index);
+    if (!row) return;
+    marker.addEventListener('mouseenter', function () { row.classList.add('active'); });
+    marker.addEventListener('mouseleave', function () { row.classList.remove('active'); });
+    marker.addEventListener('click', function () {
+      row.scrollIntoView({behavior: 'smooth', block: 'center'});
+      row.classList.add('active');
+      setTimeout(function () { row.classList.remove('active'); }, 2200);
+    });
+    row.addEventListener('mouseenter', function () {
+      marker.style.filter = 'drop-shadow(0 0 6px #fff)';
+    });
+    row.addEventListener('mouseleave', function () {
+      marker.style.filter = '';
+    });
+  });
+</script>
+</body>
+</html>

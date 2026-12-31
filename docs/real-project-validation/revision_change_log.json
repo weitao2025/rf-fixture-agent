@@ -1,0 +1,293 @@
+{
+  "added": [],
+  "removed": [],
+  "modified": [
+    {
+      "primitive_type": "LINE",
+      "primitive_id": "5503f40b214daee7",
+      "op": "change_trace_width",
+      "before": {
+        "id": "5503f40b214daee7",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2730,
+        "y1": -1085,
+        "x2": 2775,
+        "y2": -1040,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "5503f40b214daee7",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2730,
+        "y1": -1085,
+        "x2": 2775,
+        "y2": -1040,
+        "width": 9,
+        "locked": false
+      },
+      "changes": {
+        "width": {
+          "before": 10,
+          "after": 9
+        }
+      }
+    },
+    {
+      "primitive_type": "LINE",
+      "primitive_id": "7780b5bc27707f2c",
+      "op": "change_trace_width",
+      "before": {
+        "id": "7780b5bc27707f2c",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 344,
+        "y1": -1085,
+        "x2": 2730,
+        "y2": -1085,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "7780b5bc27707f2c",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 344,
+        "y1": -1085,
+        "x2": 2730,
+        "y2": -1085,
+        "width": 9,
+        "locked": false
+      },
+      "changes": {
+        "width": {
+          "before": 10,
+          "after": 9
+        }
+      }
+    },
+    {
+      "primitive_type": "LINE",
+      "primitive_id": "890fb724274e2a89",
+      "op": "change_trace_width",
+      "before": {
+        "id": "890fb724274e2a89",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 155,
+        "y1": -896,
+        "x2": 344,
+        "y2": -1085,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "890fb724274e2a89",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 155,
+        "y1": -896,
+        "x2": 344,
+        "y2": -1085,
+        "width": 9,
+        "locked": false
+      },
+      "changes": {
+        "width": {
+          "before": 10,
+          "after": 9
+        }
+      }
+    },
+    {
+      "primitive_type": "LINE",
+      "primitive_id": "d7d51abc91a72cbb",
+      "op": "change_trace_width",
+      "before": {
+        "id": "d7d51abc91a72cbb",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2775,
+        "y1": -1040,
+        "x2": 2775,
+        "y2": -979.66,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "d7d51abc91a72cbb",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2775,
+        "y1": -1040,
+        "x2": 2775,
+        "y2": -979.66,
+        "width": 9,
+        "locked": false
+      },
+      "changes": {
+        "width": {
+          "before": 10,
+          "after": 9
+        }
+      }
+    }
+  ],
+  "change_records": [
+    {
+      "op": "change_trace_width",
+      "primitive_type": "LINE",
+      "primitive_id": "5503f40b214daee7",
+      "before": {
+        "id": "5503f40b214daee7",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2730,
+        "y1": -1085,
+        "x2": 2775,
+        "y2": -1040,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "5503f40b214daee7",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2730,
+        "y1": -1085,
+        "x2": 2775,
+        "y2": -1040,
+        "width": 9,
+        "locked": false
+      },
+      "evidence": {
+        "source": "snapshot_diff",
+        "kind": "modified",
+        "changes": {
+          "width": {
+            "before": 10,
+            "after": 9
+          }
+        }
+      }
+    },
+    {
+      "op": "change_trace_width",
+      "primitive_type": "LINE",
+      "primitive_id": "7780b5bc27707f2c",
+      "before": {
+        "id": "7780b5bc27707f2c",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 344,
+        "y1": -1085,
+        "x2": 2730,
+        "y2": -1085,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "7780b5bc27707f2c",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 344,
+        "y1": -1085,
+        "x2": 2730,
+        "y2": -1085,
+        "width": 9,
+        "locked": false
+      },
+      "evidence": {
+        "source": "snapshot_diff",
+        "kind": "modified",
+        "changes": {
+          "width": {
+            "before": 10,
+            "after": 9
+          }
+        }
+      }
+    },
+    {
+      "op": "change_trace_width",
+      "primitive_type": "LINE",
+      "primitive_id": "890fb724274e2a89",
+      "before": {
+        "id": "890fb724274e2a89",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 155,
+        "y1": -896,
+        "x2": 344,
+        "y2": -1085,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "890fb724274e2a89",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 155,
+        "y1": -896,
+        "x2": 344,
+        "y2": -1085,
+        "width": 9,
+        "locked": false
+      },
+      "evidence": {
+        "source": "snapshot_diff",
+        "kind": "modified",
+        "changes": {
+          "width": {
+            "before": 10,
+            "after": 9
+          }
+        }
+      }
+    },
+    {
+      "op": "change_trace_width",
+      "primitive_type": "LINE",
+      "primitive_id": "d7d51abc91a72cbb",
+      "before": {
+        "id": "d7d51abc91a72cbb",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2775,
+        "y1": -1040,
+        "x2": 2775,
+        "y2": -979.66,
+        "width": 10,
+        "locked": false
+      },
+      "after": {
+        "id": "d7d51abc91a72cbb",
+        "net": "GPS_TX",
+        "layer": 1,
+        "x1": 2775,
+        "y1": -1040,
+        "x2": 2775,
+        "y2": -979.66,
+        "width": 9,
+        "locked": false
+      },
+      "evidence": {
+        "source": "snapshot_diff",
+        "kind": "modified",
+        "changes": {
+          "width": {
+            "before": 10,
+            "after": 9
+          }
+        }
+      }
+    }
+  ],
+  "counts": {
+    "added": 0,
+    "removed": 0,
+    "modified": 4
+  }
+}

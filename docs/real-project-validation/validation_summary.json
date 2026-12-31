@@ -1,0 +1,96 @@
+{
+  "validated_at": "2026-12-31",
+  "tool_version": "0.2.0",
+  "environment": {
+    "os": "Windows 10 x64",
+    "python": "3.12.10",
+    "lceda_pro": "4.1.128"
+  },
+  "project": {
+    "repository": "https://github.com/Enter-tainer/gps_tracker",
+    "license": "Apache-2.0",
+    "commit": "34b56e6",
+    "entry": "hardware/pcb/nrf52840 gps tracker/nrf52840 gps tracker.eprj3",
+    "saved_with": "EasyEDA Pro 4.1.105",
+    "pcb_read": "PCB1 (v2.1 TraceveilV2, 4-layer)",
+    "counts": {
+      "layers": 262,
+      "copper_layers": 4,
+      "nets": 26,
+      "components": 35,
+      "pads": 148,
+      "track_lines": 376,
+      "track_arcs": 0,
+      "polylines": 1,
+      "pours": 4,
+      "vias": 72
+    },
+    "board_mm": {"width": 94.996, "height": 29.997},
+    "stackup_thickness_mm": 1.586154
+  },
+  "format_validation": {
+    "status": "legacy_compatible",
+    "source_documents": 7,
+    "pcb_documents": {
+      "PCB1.epcb2": {"strict_errors": 9, "lenient_errors": 0},
+      "PCB_meshtastic nrf52840 prototype.epcb2": {"strict_errors": 26, "lenient_errors": 0}
+    },
+    "tolerated_documents": [
+      {"file": "sch/TraceveilV2/MCU.esch2", "lenient_errors": 4}
+    ]
+  },
+  "results": {
+    "parse_default": {"ok": true, "elapsed_s": 31.7},
+    "risk_default": {
+      "ok": true,
+      "elapsed_s": 14.5,
+      "findings": 0,
+      "rule_errors": 0,
+      "data_complete": true
+    },
+    "risk_before_outline_fix": {
+      "findings": 144,
+      "rule_id": "dfm_basic",
+      "severity": "CRITICAL",
+      "note": "board outline path parsed wrongly (1259.74 x 4921 mil instead of 3740 x 1181 mil)"
+    },
+    "risk_with_profile": {
+      "ok": true,
+      "elapsed_s": 20.8,
+      "findings": 3,
+      "highest_severity": "HIGH",
+      "rules": ["impedance_discontinuity", "ground_return_continuity", "impedance_50ohm"]
+    },
+    "analyze": {"ok": true, "elapsed_s": 33.6, "run_id": "20261231-102647-d824fc8b", "findings": 0, "drc_total": 0},
+    "run_dry_run_widen_gps_tx_10_to_12": {
+      "status": "failed",
+      "code": "PRECHECK_FAILED",
+      "conflict": "IMPEDANCE_WIDTH_VS_CLEARANCE",
+      "edge_gap_before_mm": 0.4824,
+      "edge_gap_after_mm": 0.457,
+      "required_clearance_mm": 0.5
+    },
+    "run_narrow_gps_tx_10_to_9": {
+      "status": "success",
+      "elapsed_s": 75.6,
+      "run_id": "20261231-102806-ced4d15f",
+      "changed_primitives": 4,
+      "diff": {"added": 0, "removed": 0, "modified": 4},
+      "verification": "pass",
+      "drc_before": 0,
+      "drc_after": 0,
+      "source_unchanged": true
+    },
+    "gui_preview": {"ok": true, "nets": 26, "pads": 148, "risk_list": 0}
+  },
+  "fixes": [
+    "extract_snapshot.js: board outline path tokens ([x, y, 'L', ...]) no longer shift x/y pairing",
+    "project_guard.py: PCB validation stays fatal; non-PCB (schematic/panel) schema drift tolerated with metadata",
+    "impedance_discontinuity.py: reason text no longer reports a nearby GND via as exceeding distance"
+  ],
+  "known_limitations": [
+    "inner PLANE layers (GND/3V3) are not exposed by the EDA layer API, so snapshot has no inner-plane geometry",
+    "missing_planes treats every inner copper layer without ground geometry as missing (strict for Signal-GND-PWR-Signal stacks)",
+    "RF net detection relies on naming regex or a board profile"
+  ]
+}

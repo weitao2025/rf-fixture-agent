@@ -271,7 +271,7 @@ python -X utf8 -m rf_fixture_agent --root . run `
 python -X utf8 -m pytest -q
 ```
 
-预期：`263 passed, 4 skipped, 2 xfailed`（当前单元测试基线；真实 CLI 集成测试默认跳过）。
+预期：`267 passed, 4 skipped, 2 xfailed`（当前单元测试基线；真实 CLI 集成测试默认跳过）。
 
 **旁白要点**：
 

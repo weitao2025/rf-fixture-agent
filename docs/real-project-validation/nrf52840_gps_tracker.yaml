@@ -1,0 +1,13 @@
+project: nrf52840 gps tracker
+default_frequency_mhz: 1575.42
+nets:
+  GPS_ANT:
+    role: rf
+    roles: [rf]
+    frequency_mhz: 1575.42
+  VBAT:
+    roles: [power, high_current]
+  3.3V_AON:
+    roles: [power]
+  3.3V_SW:
+    roles: [power, high_current]

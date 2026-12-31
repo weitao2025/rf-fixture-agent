@@ -210,13 +210,21 @@ def _return_via_findings(
                     "data_gap": nearest is None,
                 },
                 reason=(
-                    f"{net} 的换层过孔 {via.get('id')} 附近缺少地回流过孔："
+                    f"{net} 的换层过孔 {via.get('id')} 的地回流完整性不足："
                     + (
-                        f"最近 GND 过孔 {nearest:.2f} mm，超过 {max_distance:.2f} mm 要求。"
+                        (
+                            f"最近 GND 过孔 {nearest:.2f} mm，超过 {max_distance:.2f} mm 要求。"
+                            if nearest > max_distance
+                            else f"最近 GND 过孔 {nearest:.2f} mm，已满足 ≤ {max_distance:.2f} mm 的间距要求。"
+                        )
                         if nearest is not None
                         else "工程中未读取到任何 GND 过孔，无法确认回流路径。"
                     )
-                    + (f" 内层 {missing_planes} 缺少地铜几何。" if missing_planes else "")
+                    + (
+                        f" 内层 {missing_planes} 缺少可识别的地铜几何，换层回流路径不连续。"
+                        if missing_planes
+                        else ""
+                    )
                 ),
                 recommendation=(
                     "在 RF 过孔两侧就近增加 GND 回流过孔（建议 ≤ 2 mm），确认换层处参考平面连续；"

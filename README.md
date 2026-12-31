@@ -339,7 +339,7 @@ $env:PYTHONPATH = "src"
 python -X utf8 -m pytest -q
 ```
 
-当前本机验证结果：`263 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）。
+当前本机验证结果：`267 passed, 4 skipped, 2 xfailed`（4 项 skipped 为 3 项真实 CLI 集成测试 + 1 项仅 Python 3.10 下执行的语法兼容检查；2 项 xfailed 为 D-18 静态检查基线，由 `tests/test_l0_static.py` 显式追踪）；真实 CLI 集成测试 `3 passed`（含四层 FCT 组合改版，本机实测约 26 秒；耗时随 `lceda-pro` 启动与 CPU 争用波动）。新增覆盖：AI 流式客户端（本地回环 HTTP/SSE 与错误映射）、`ai-analyze` NDJSON 端到端、GUI AI 面板事件与预设联动、安装器核心逻辑（复制/快捷方式/注册表/卸载）、真实工程兼容（板框路径命令字符、旧版文档格式校验容忍、回流规则文案）。
 
 详细复现步骤见 [docs/test-reproduce.md](docs/test-reproduce.md)，GUI 使用说明见 [docs/gui.md](docs/gui.md)，开发提交计划见 [docs/development-plan.md](docs/development-plan.md)，视频演示流程见 [docs/video-demo.md](docs/video-demo.md)。
 
@@ -356,6 +356,10 @@ python -X utf8 -m pytest -q tests\test_fct_probe_fixture.py::test_real_cli_fct_c
 没有 `lceda-pro` 的环境会自动跳过真实 CLI 测试，这不代表代码失败。
 
 以上测试只依赖 `.eprj3`、示例工程和本机 `lceda-pro`，不需要 HFSS/ADS/CST/TDR 等外部软件或仪器。
+
+## 9.1 真实开源工程验证
+
+用 Apache-2.0 开源项目 [`Enter-tainer/gps_tracker`](https://github.com/Enter-tainer/gps_tracker)（4 层 nRF52840 GPS 追踪器，EasyEDA Pro 4.1.105 保存）做了端到端实测：`parse`（262 层 / 4 铜层 / 26 网络 / 35 器件 / 148 焊盘 / 376 段走线 / 72 过孔）、`risk`、`analyze`、`run`（真实改版 GPS_TX 10→9 mil：4 条走线、回读 pass、DRC 0→0、原工程哈希不变）与 GUI 预览全部通过。验证中发现并修复了两个真实兼容性问题：板框折线路径含 `"L"` 命令字符导致坐标错位（曾产生 144 条虚假 DFM CRITICAL）、旧版 EDA 保存的原理图 schema 漂移阻断加载（现仅对 PCB 文档做硬校验，非 PCB 文档问题记录为容忍告警）；同时修正了回流过孔规则的一处误导文案。完整记录、截图与报告见 [docs/real-project-validation.md](docs/real-project-validation.md)。
 
 ## 10. 安全与边界
 

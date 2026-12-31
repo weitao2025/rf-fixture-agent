@@ -321,6 +321,38 @@ def test_impedance_discontinuity_accepts_nearby_ground_via(config):
     assert [item for item in findings if item.metrics.get("kind") == "return_via"] == []
 
 
+def test_impedance_discontinuity_missing_inner_plane_reason_is_accurate(config):
+    """A nearby GND via must not be reported as 'exceeding' the distance limit."""
+
+    snapshot = make_snapshot()
+    snapshot.layers = list(snapshot.layers) + [
+        {"id": 15, "name": "Inner1", "type": "PLANE", "kind": "copper"},
+        {"id": 16, "name": "Inner2", "type": "PLANE", "kind": "copper"},
+    ]
+    snapshot.stackup = {
+        "layers": [
+            {"layerId": 1, "layerType": "TOP", "kind": "copper", "thickness": 1.4, "permittivity": 0.0, "zIndex": 1000},
+            {"layerId": 361, "layerType": "SUBSTRATE", "kind": "dielectric", "thickness": 8.0, "permittivity": 4.4, "zIndex": 1001},
+            {"layerId": 15, "layerType": "PLANE", "kind": "copper", "thickness": 0.6, "permittivity": 0.0, "zIndex": 1002},
+            {"layerId": 362, "layerType": "SUBSTRATE", "kind": "dielectric", "thickness": 40.0, "permittivity": 4.4, "zIndex": 1003},
+            {"layerId": 16, "layerType": "PLANE", "kind": "copper", "thickness": 0.6, "permittivity": 0.0, "zIndex": 1004},
+            {"layerId": 363, "layerType": "SUBSTRATE", "kind": "dielectric", "thickness": 8.0, "permittivity": 4.4, "zIndex": 1005},
+            {"layerId": 2, "layerType": "BOTTOM", "kind": "copper", "thickness": 1.4, "permittivity": 0.0, "zIndex": 9000},
+        ]
+    }
+    snapshot.vias = [
+        _via("rf_via", "GSM_TX", 2000, 1250),
+        _via("gnd_via", "GND", 2050, 1250),
+    ]
+    findings = impedance_discontinuity.evaluate(snapshot, config)
+    returns = [item for item in findings if item.metrics.get("kind") == "return_via"]
+    assert len(returns) == 1
+    assert returns[0].metrics["inner_layers_without_ground"] == [15, 16]
+    assert "已满足" in returns[0].reason
+    assert "超过" not in returns[0].reason
+    assert "缺少可识别的地铜几何" in returns[0].reason
+
+
 def test_impedance_discontinuity_can_be_disabled(config):
     snapshot = make_snapshot()
     snapshot.lines = [
